@@ -1,0 +1,337 @@
+{
+  "name": "Cadence - Agentic Calendar (Gemini + HITL)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cadence-agent",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "cadence-agent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "check-secret",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] }}",
+              "rightValue": "={{ $env.N8N_WEBHOOK_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "check-auth",
+              "leftValue": "={{ $json.headers['authorization'] }}",
+              "rightValue": "Bearer ",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "verify-secret",
+      "name": "Verify Secret & Bearer",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'ERROR', errorCode: 'UNAUTHORIZED_WEBHOOK', message: 'Invalid webhook secret or missing Authorization header.' } }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "respond-unauthorized",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [460, 220]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ `User request: ${$json.body.prompt}\\nCurrent dateTime: ${$json.body.currentDateTime}\\nTimezone: ${$json.body.timezone}\\nPreferred response language: ${$json.body.locale === 'en' ? 'English' : 'Indonesian'}` }}",
+        "options": {
+          "systemMessage": "You are Cadence, a strict and accurate calendar assistant connected to the user's primary Google Calendar.\n\nMANDATORY RULES:\n1. ALWAYS call `get_calendar_events` FIRST to inspect existing events before creating, updating, or deleting anything.\n2. Always use ISO 8601 timestamps with explicit timezone offset matching the provided Timezone (e.g. 2026-12-23T19:00:00+07:00).\n3. HUMAN-IN-THE-LOOP (HITL) SAFETY:\n   - For ANY DELETE request, NEVER delete directly. Return status `REQUIRES_CONFIRMATION` with `proposedActions` containing `{ id, type: \"DELETE\", eventId, summary, currentStart, currentEnd, reason }`.\n   - For ANY bulk mutation affecting more than 1 event, NEVER execute directly. Return `REQUIRES_CONFIRMATION` with all proposed actions.\n   - If more than 1 existing event matches the user's description, return `REQUIRES_CONFIRMATION` listing all matching candidates so the user can choose.\n   - If required details are missing (e.g. no date/time for a new event), return `NEEDS_INFO` with a concise follow-up question in `message`.\n   - For a single unambiguous CREATE or UPDATE request, execute it immediately using `create_calendar_event` or `update_calendar_event`, then return `EXECUTED`.\n4. FINAL OUTPUT MUST BE STRICT RAW JSON ONLY (no markdown fences, no prose outside JSON) matching this schema:\n{\n  \"status\": \"EXECUTED\" | \"REQUIRES_CONFIRMATION\" | \"NEEDS_INFO\" | \"ERROR\",\n  \"message\": \"string\",\n  \"executedActions\": [{ \"id\": \"string\", \"type\": \"CREATE|UPDATE\", \"eventId\": \"string\", \"summary\": \"string\", \"start\": \"ISO\", \"end\": \"ISO\" }],\n  \"proposedActions\": [{ \"id\": \"string\", \"type\": \"CREATE|UPDATE|DELETE\", \"eventId\": \"string\", \"summary\": \"string\", \"start\": \"ISO\", \"end\": \"ISO\", \"currentStart\": \"ISO\", \"currentEnd\": \"ISO\", \"location\": \"string\", \"description\": \"string\", \"reminderMinutes\": null, \"reason\": \"string\" }]\n}"
+        }
+      },
+      "id": "ai-agent",
+      "name": "Cadence AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [460, -40]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "gemini-model",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [360, -260],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_GOOGLE_AI_STUDIO_CREDENTIAL_ID",
+          "name": "Google Gemini (AI Studio)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetch events from the user's primary Google Calendar in a given ISO 8601 time range. ALWAYS call this before creating, updating, or deleting events.",
+        "method": "GET",
+        "url": "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeMin",
+              "value": "={{ $fromAI('timeMin', 'ISO 8601 start timestamp with timezone offset') }}"
+            },
+            {
+              "name": "timeMax",
+              "value": "={{ $fromAI('timeMax', 'ISO 8601 end timestamp with timezone offset') }}"
+            },
+            {
+              "name": "singleEvents",
+              "value": "true"
+            },
+            {
+              "name": "orderBy",
+              "value": "startTime"
+            },
+            {
+              "name": "maxResults",
+              "value": "50"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Webhook Trigger').first().json.headers['authorization'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "tool-get-events",
+      "name": "get_calendar_events",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [540, -260]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Create a single unambiguous event on the user's primary Google Calendar. Only call when details are complete and unambiguous.",
+        "method": "POST",
+        "url": "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Webhook Trigger').first().json.headers['authorization'] }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ summary: $fromAI('summary', 'Event title'), description: $fromAI('description', 'Optional event description', 'string', ''), location: $fromAI('location', 'Optional location', 'string', ''), start: { dateTime: $fromAI('startDateTime', 'ISO 8601 start with offset'), timeZone: $('Webhook Trigger').first().json.body.timezone }, end: { dateTime: $fromAI('endDateTime', 'ISO 8601 end with offset'), timeZone: $('Webhook Trigger').first().json.body.timezone }, reminders: Number($fromAI('reminderMinutes', 'Popup reminder minutes before start, or -1 for calendar default', 'number', -1)) >= 0 ? { useDefault: false, overrides: [{ method: 'popup', minutes: Number($fromAI('reminderMinutes', 'Minutes', 'number', 30)) }] } : { useDefault: true } }) }}",
+        "options": {}
+      },
+      "id": "tool-create-event",
+      "name": "create_calendar_event",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [720, -260]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Update a single unambiguous event on the user's primary Google Calendar by eventId. Never use for bulk edits or deletes.",
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/calendar/v3/calendars/primary/events/{{ encodeURIComponent($fromAI('eventId', 'Exact Google Calendar event ID')) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Webhook Trigger').first().json.headers['authorization'] }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ summary: $fromAI('summary', 'Updated event title'), start: { dateTime: $fromAI('startDateTime', 'ISO 8601 start with offset'), timeZone: $('Webhook Trigger').first().json.body.timezone }, end: { dateTime: $fromAI('endDateTime', 'ISO 8601 end with offset'), timeZone: $('Webhook Trigger').first().json.body.timezone }, location: $fromAI('location', 'Updated location', 'string', ''), reminders: Number($fromAI('reminderMinutes', 'Popup reminder minutes before start, or -1 to keep default', 'number', -1)) >= 0 ? { useDefault: false, overrides: [{ method: 'popup', minutes: Number($fromAI('reminderMinutes', 'Minutes', 'number', 30)) }] } : undefined }) }}",
+        "options": {}
+      },
+      "id": "tool-update-event",
+      "name": "update_calendar_event",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [900, -260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = String($input.first().json.output || '').trim();\nconst cleaned = raw.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/\\s*```$/i, '').trim();\ntry {\n  const parsed = JSON.parse(cleaned);\n  if (!parsed || !parsed.status || !parsed.message) {\n    throw new Error('Missing status/message');\n  }\n  return [{ json: parsed }];\n} catch {\n  return [{\n    json: {\n      status: 'NEEDS_INFO',\n      message: raw || 'Could not parse agent response. Please clarify your request.'\n    }\n  }];\n}"
+      },
+      "id": "parse-json",
+      "name": "Normalize JSON Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [760, -40]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond-ok",
+      "name": "Respond to Cadence",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1000, -40]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Verify Secret & Bearer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Secret & Bearer": {
+      "main": [
+        [
+          {
+            "node": "Cadence AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Cadence AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_calendar_events": {
+      "ai_tool": [
+        [
+          {
+            "node": "Cadence AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create_calendar_event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Cadence AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update_calendar_event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Cadence AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cadence AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Normalize JSON Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize JSON Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Cadence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

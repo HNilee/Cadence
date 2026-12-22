@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+:root {
+  --canvas: #fbfbfa;
+  --surface: #ffffff;
+  --surface-subtle: #f3f2ee;
+  --surface-hover: #eceae4;
+  --border: #e6e4de;
+  --border-strong: #cfccc3;
+  --ink: #171614;
+  --ink-secondary: #43413c;
+  --ink-muted: #5c5952;
+  --accent: #c2410c;
+  --accent-soft: #fff0e8;
+  --primary: #171614;
+  --primary-ink: #fbfbfa;
+  --danger: #a61b1b;
+  --danger-soft: #fdecec;
+}
+
+.dark {
+  --canvas: #121211;
+  --surface: #191917;
+  --surface-subtle: #22221f;
+  --surface-hover: #2a2a26;
+  --border: #2e2d29;
+  --border-strong: #44423c;
+  --ink: #f2f1ec;
+  --ink-secondary: #cfccc2;
+  --ink-muted: #a39f95;
+  --accent: #ea580c;
+  --accent-soft: #2c1a11;
+  --primary: #f2f1ec;
+  --primary-ink: #121211;
+  --danger: #f06565;
+  --danger-soft: #2e1818;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: var(--border);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars for calendar time grids */
+.cadence-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.cadence-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cadence-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}

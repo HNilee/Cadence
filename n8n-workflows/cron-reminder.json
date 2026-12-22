@@ -1,0 +1,122 @@
+{
+  "name": "Cadence - Background Smart Reminder (Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 5 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list"
+        },
+        "returnAll": false,
+        "limit": 100,
+        "options": {
+          "singleEvents": true,
+          "orderBy": "startTime",
+          "timeMin": "={{ $now.toISO() }}",
+          "timeMax": "={{ $now.plus({ hours: 26 }).toISO() }}"
+        }
+      },
+      "id": "google-calendar-get",
+      "name": "Get Upcoming Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [240, 0],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CALENDAR_CREDENTIAL_ID",
+          "name": "Google Calendar (Owner)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.sentReminders) {\n  staticData.sentReminders = {};\n}\n\nconst nowMs = Date.now();\nconst pruneCutoffMs = nowMs - 48 * 60 * 60 * 1000;\nfor (const [k, ts] of Object.entries(staticData.sentReminders)) {\n  if (Number(ts) < pruneCutoffMs) {\n    delete staticData.sentReminders[k];\n  }\n}\n\nconst toSend = [];\n\nfor (const item of $input.all()) {\n  const ev = item.json;\n  if (!ev || ev.status === 'cancelled') continue;\n  const startRaw = ev.start?.dateTime;\n  if (!startRaw) continue; // Skip all-day events for minute-level reminders\n\n  const startMs = new Date(startRaw).getTime();\n  if (Number.isNaN(startMs)) continue;\n  const minutesUntil = (startMs - nowMs) / 60000;\n  if (minutesUntil < 0) continue;\n\n  // Hybrid rule: respect event reminders.overrides when present;\n  // fall back to default 15-30 min window when using calendar default.\n  const hasCustomOverrides =\n    ev.reminders && ev.reminders.useDefault === false && Array.isArray(ev.reminders.overrides);\n\n  let triggerMinutes = [];\n  if (hasCustomOverrides) {\n    triggerMinutes = ev.reminders.overrides\n      .filter((o) => typeof o.minutes === 'number' && o.minutes > 0)\n      .map((o) => o.minutes);\n    if (triggerMinutes.length === 0) {\n      // Explicit \"no reminder\" set by user in Cadence modal\n      continue;\n    }\n  } else {\n    triggerMinutes = [30];\n  }\n\n  for (const targetMin of triggerMinutes) {\n    // Window handles 5-minute polling jitter cleanly without skipping reminders.\n    const lower = hasCustomOverrides ? Math.max(0, targetMin - 6) : 15;\n    const upper = hasCustomOverrides ? targetMin + 1 : 30;\n    if (minutesUntil >= lower && minutesUntil <= upper) {\n      const dedupeKey = `${ev.id}::${startRaw}::${targetMin}`;\n      if (staticData.sentReminders[dedupeKey]) continue;\n\n      staticData.sentReminders[dedupeKey] = nowMs;\n      const startLabel = new Date(startRaw).toLocaleString('id-ID', {\n        weekday: 'short',\n        day: 'numeric',\n        month: 'short',\n        hour: '2-digit',\n        minute: '2-digit',\n        timeZone: ev.start?.timeZone || 'Asia/Jakarta'\n      });\n\n      const lines = [\n        `Pengingat Jadwal: ${ev.summary || '(Untitled)'}`,\n        `Waktu: ${startLabel} (~${Math.max(1, Math.round(minutesUntil))} menit lagi)`\n      ];\n      if (ev.location) lines.push(`Lokasi: ${ev.location}`);\n      if (ev.htmlLink) lines.push(`Link: ${ev.htmlLink}`);\n\n      toSend.push({\n        json: {\n          eventId: ev.id,\n          summary: ev.summary || '(Untitled)',\n          minutesUntil: Math.round(minutesUntil),\n          message: lines.join('\\n')\n        }\n      });\n    }\n  }\n}\n\nreturn toSend;"
+      },
+      "id": "filter-dedupe",
+      "name": "Filter & Deduplicate Reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 0]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "telegram-send",
+      "name": "Send Telegram Reminder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [760, 0],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_TELEGRAM_BOT_CREDENTIAL_ID",
+          "name": "Cadence Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Get Upcoming Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Upcoming Events": {
+      "main": [
+        [
+          {
+            "node": "Filter & Deduplicate Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Deduplicate Reminders": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
