@@ -10,6 +10,7 @@ import {
   updateMoneyTransaction,
 } from "@/lib/money-sheets";
 import { safeLogHistory } from "@/lib/history-sheets";
+import { buildPromptWithContext, safeAppendConversationTurn } from "@/lib/conversations-sheets";
 import type { MoneyAgentProposedAction, MoneyAgentResponse } from "@/lib/types";
 
 const moneyAgentRequestSchema = z.object({
@@ -17,6 +18,17 @@ const moneyAgentRequestSchema = z.object({
   currentDateTime: z.string().min(1),
   timezone: z.string().min(1),
   locale: z.enum(["id", "en"]).optional(),
+  conversationId: z.string().optional(),
+  conversationTitle: z.string().optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string(),
+      })
+    )
+    .max(20)
+    .optional(),
 });
 
 const proposedMoneyActionSchema = z.object({
@@ -143,7 +155,7 @@ export async function POST(request: NextRequest) {
         },
         body: JSON.stringify({
           domain: "money",
-          prompt: parsed.data.prompt,
+          prompt: buildPromptWithContext(parsed.data.prompt, parsed.data.history),
           currentDateTime: parsed.data.currentDateTime,
           timezone: parsed.data.timezone,
           locale: parsed.data.locale || "id",
@@ -201,10 +213,24 @@ export async function POST(request: NextRequest) {
             targetId: created.id,
             details: `${formatRp(created.amount, created.type)} (${created.date})`,
           });
+          const savedConvId = await safeAppendConversationTurn(
+            session.accessToken,
+            session.refreshToken,
+            {
+              conversationId: parsed.data.conversationId,
+              title: parsed.data.conversationTitle,
+              domain: "money",
+              userPrompt: parsed.data.prompt,
+              assistantMessage: data.message,
+              status: "EXECUTED",
+              actions: [{ ...act, txId: created.id }],
+            }
+          );
           return NextResponse.json({
             status: "EXECUTED",
             message: data.message,
             executedActions: [{ ...act, txId: created.id }],
+            conversationId: savedConvId,
           } satisfies MoneyAgentResponse);
         }
 
@@ -226,31 +252,90 @@ export async function POST(request: NextRequest) {
             targetId: updated.id,
             details: `${formatRp(updated.amount, updated.type)} (${updated.date})`,
           });
+          const savedConvId = await safeAppendConversationTurn(
+            session.accessToken,
+            session.refreshToken,
+            {
+              conversationId: parsed.data.conversationId,
+              title: parsed.data.conversationTitle,
+              domain: "money",
+              userPrompt: parsed.data.prompt,
+              assistantMessage: data.message,
+              status: "EXECUTED",
+              actions: [{ ...act, txId: updated.id }],
+            }
+          );
           return NextResponse.json({
             status: "EXECUTED",
             message: data.message,
             executedActions: [{ ...act, txId: updated.id }],
+            conversationId: savedConvId,
           } satisfies MoneyAgentResponse);
         }
 
         // Safety fallback: force confirmation if DELETE slips through as READY_TO_EXECUTE
         if (act.type === "DELETE") {
+          const savedConvId = await safeAppendConversationTurn(
+            session.accessToken,
+            session.refreshToken,
+            {
+              conversationId: parsed.data.conversationId,
+              title: parsed.data.conversationTitle,
+              domain: "money",
+              userPrompt: parsed.data.prompt,
+              assistantMessage: data.message,
+              status: "REQUIRES_CONFIRMATION",
+              actions: proposed,
+            }
+          );
           return NextResponse.json({
             status: "REQUIRES_CONFIRMATION",
             message: data.message,
             proposedActions: proposed,
+            conversationId: savedConvId,
           } satisfies MoneyAgentResponse);
         }
       }
 
       // If n8n returned READY_TO_EXECUTE with multiple actions, always pause for HITL confirmation
       if (data.status === "READY_TO_EXECUTE" && proposed && proposed.length > 1) {
+        const savedConvId = await safeAppendConversationTurn(
+          session.accessToken,
+          session.refreshToken,
+          {
+            conversationId: parsed.data.conversationId,
+            title: parsed.data.conversationTitle,
+            domain: "money",
+            userPrompt: parsed.data.prompt,
+            assistantMessage: data.message,
+            status: "REQUIRES_CONFIRMATION",
+            actions: proposed,
+          }
+        );
         return NextResponse.json({
           status: "REQUIRES_CONFIRMATION",
           message: data.message,
           proposedActions: proposed,
+          conversationId: savedConvId,
         } satisfies MoneyAgentResponse);
       }
+
+      const savedConvId = await safeAppendConversationTurn(
+        session.accessToken,
+        session.refreshToken,
+        {
+          conversationId: parsed.data.conversationId,
+          title: parsed.data.conversationTitle,
+          domain: "money",
+          userPrompt: parsed.data.prompt,
+          assistantMessage: data.message,
+          status: data.status,
+          actions:
+            data.status === "REQUIRES_CONFIRMATION"
+              ? proposed
+              : normalize(data.executedActions),
+        }
+      );
 
       return NextResponse.json({
         status: data.status,
@@ -258,6 +343,7 @@ export async function POST(request: NextRequest) {
         executedActions: normalize(data.executedActions),
         proposedActions: proposed,
         errorCode: data.errorCode,
+        conversationId: savedConvId,
       } satisfies MoneyAgentResponse);
     } catch (error) {
       const isTimeout = error instanceof Error && error.name === "AbortError";

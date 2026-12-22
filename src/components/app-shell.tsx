@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   CalendarBlank,
+  ChatCircleText,
   ClockCounterClockwise,
   Moon,
   SidebarSimple,
@@ -58,18 +59,28 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
     {
       href: "/",
       label: t.navCalendar,
+      shortLabel: t.navCalendar,
       active: pathname === "/",
       icon: CalendarBlank,
     },
     {
       href: "/money",
       label: t.navMoney,
+      shortLabel: t.navMoney,
       active: pathname?.startsWith("/money") ?? false,
       icon: Wallet,
     },
     {
+      href: "/conversations",
+      label: t.navAi,
+      shortLabel: t.navAiShort,
+      active: pathname?.startsWith("/conversations") ?? false,
+      icon: ChatCircleText,
+    },
+    {
       href: "/history",
       label: t.navHistory,
+      shortLabel: t.navHistory,
       active: pathname?.startsWith("/history") ?? false,
       icon: ClockCounterClockwise,
     },
@@ -234,7 +245,7 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 apple-glass-top pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-3 h-16 px-2">
+        <div className="grid grid-cols-4 h-16 px-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -243,7 +254,7 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
                 href={item.href}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "relative isolate flex flex-col items-center justify-center gap-1 text-[11px] font-medium apple-press",
+                  "relative isolate flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium apple-press",
                   item.active ? "text-accent" : "text-ink-muted"
                 )}
               >
@@ -252,11 +263,11 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
                     layoutId="mobile-tab-indicator"
                     transition={APPLE_SPRING_SNAPPY}
                     aria-hidden="true"
-                    className="absolute top-1.5 h-8 w-14 rounded-full bg-accent-soft z-0"
+                    className="absolute top-1.5 h-8 w-12 rounded-full bg-accent-soft z-0"
                   />
                 )}
-                <Icon size={21} weight={item.active ? "fill" : "bold"} className="relative z-10" />
-                <span className="relative z-10">{item.label}</span>
+                <Icon size={20} weight={item.active ? "fill" : "bold"} className="relative z-10" />
+                <span className="relative z-10 truncate max-w-full px-1">{item.shortLabel}</span>
               </Link>
             );
           })}

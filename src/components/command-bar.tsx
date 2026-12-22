@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   Check,
   CircleNotch,
   PaperPlaneRight,
@@ -104,6 +106,7 @@ export function CommandBar({
           currentDateTime: toIsoWithOffset(new Date()),
           timezone: getLocalTimezone(),
           locale,
+          conversationId: priorContext.length > 0 ? response?.conversationId : undefined,
         }),
       });
 
@@ -418,6 +421,18 @@ export function CommandBar({
           >
             <WarningCircle size={16} weight="bold" className="shrink-0 mt-0.5" />
             <span>{response.message}</span>
+          </div>
+        )}
+        {response?.conversationId && (
+          <div className="mt-3 flex justify-end">
+            <Link
+              href={`/conversations?id=${encodeURIComponent(response.conversationId)}`}
+              onClick={() => onOpenChange(false)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline underline-offset-4"
+            >
+              {t.openConversationLink}
+              <ArrowRight size={13} weight="bold" />
+            </Link>
           </div>
         )}
       </DialogContent>

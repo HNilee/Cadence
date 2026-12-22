@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withGoogleSession } from "@/lib/api-guard";
 import { getN8nConfig, isN8nConfigured } from "@/lib/env";
 import { safeLogHistory } from "@/lib/history-sheets";
+import { buildPromptWithContext, safeAppendConversationTurn } from "@/lib/conversations-sheets";
 import type { AgentProposedAction, AgentResponse } from "@/lib/types";
 
 const agentRequestSchema = z.object({
@@ -10,6 +11,17 @@ const agentRequestSchema = z.object({
   currentDateTime: z.string().min(1),
   timezone: z.string().min(1),
   locale: z.enum(["id", "en"]).optional(),
+  conversationId: z.string().optional(),
+  conversationTitle: z.string().optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string(),
+      })
+    )
+    .max(20)
+    .optional(),
 });
 
 const proposedActionSchema = z.object({
@@ -94,7 +106,7 @@ export async function POST(request: NextRequest) {
           "X-Webhook-Secret": webhookSecret,
         },
         body: JSON.stringify({
-          prompt: parsed.data.prompt,
+          prompt: buildPromptWithContext(parsed.data.prompt, parsed.data.history),
           currentDateTime: parsed.data.currentDateTime,
           timezone: parsed.data.timezone,
           locale: parsed.data.locale || "id",
@@ -148,6 +160,27 @@ export async function POST(request: NextRequest) {
             details: act.start ? `${act.start}${act.end ? ` -> ${act.end}` : ""}` : normalized.message,
           });
         }
+      }
+
+      const savedConvId = await safeAppendConversationTurn(
+        session.accessToken,
+        session.refreshToken,
+        {
+          conversationId: parsed.data.conversationId,
+          title: parsed.data.conversationTitle,
+          domain: "calendar",
+          userPrompt: parsed.data.prompt,
+          assistantMessage: normalized.message,
+          status: normalized.status,
+          actions:
+            normalized.status === "REQUIRES_CONFIRMATION"
+              ? normalized.proposedActions
+              : normalized.executedActions,
+        }
+      );
+
+      if (savedConvId) {
+        normalized.conversationId = savedConvId;
       }
 
       return NextResponse.json(normalized);

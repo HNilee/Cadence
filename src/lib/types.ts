@@ -83,6 +83,7 @@ export interface AgentResponse {
   executedActions?: AgentProposedAction[];
   proposedActions?: AgentProposedAction[];
   errorCode?: string;
+  conversationId?: string;
 }
 
 export interface SessionStatus {
@@ -170,4 +171,40 @@ export interface MoneyAgentResponse {
   executedActions?: MoneyAgentProposedAction[];
   proposedActions?: MoneyAgentProposedAction[];
   errorCode?: string;
+  conversationId?: string;
+}
+
+export type ConversationRole = "user" | "assistant";
+
+export interface ConversationMessage {
+  id: string;
+  conversationId: string;
+  title: string;
+  domain: HistoryDomain;
+  role: ConversationRole;
+  content: string;
+  status?: string;
+  actions?: Array<AgentProposedAction | MoneyAgentProposedAction>;
+  createdAt: string;
+}
+
+export interface ConversationSummary {
+  conversationId: string;
+  title: string;
+  domain: HistoryDomain;
+  lastMessage: string;
+  messageCount: number;
+  updatedAt: string;
+}
+
+export interface ConversationsListResponse {
+  conversations: ConversationSummary[];
+  spreadsheetUrl: string;
+}
+
+export interface ConversationThreadResponse {
+  conversationId: string;
+  title: string;
+  domain: HistoryDomain;
+  messages: ConversationMessage[];
 }
