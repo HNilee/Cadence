@@ -22,11 +22,12 @@ import { cn } from "@/lib/utils";
 interface AppShellProps {
   children: React.ReactNode;
   onDisconnect: () => Promise<void> | void;
+  lockedViewport?: boolean;
 }
 
 const SIDEBAR_STORAGE_KEY = "cadence_sidebar_collapsed";
 
-export function AppShell({ children, onDisconnect }: AppShellProps) {
+export function AppShell({ children, onDisconnect, lockedViewport = false }: AppShellProps) {
   const pathname = usePathname();
   const { locale, setLocale, t } = useLocale();
   const { resolvedTheme, setTheme } = useTheme();
@@ -87,14 +88,22 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
   ];
 
   return (
-    <div className="min-h-screen flex bg-canvas text-ink">
+    <div
+      className={cn(
+        "flex bg-canvas text-ink",
+        lockedViewport ? "h-dvh overflow-hidden" : "min-h-screen"
+      )}
+    >
       {/* Desktop translucent macOS-style collapsible sidebar */}
       <motion.aside
         aria-label="Primary navigation"
         initial={false}
         animate={{ width: collapsed ? 68 : 232 }}
         transition={APPLE_SPRING}
-        className="hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-r border-border apple-sidebar select-none z-30 overflow-hidden"
+        className={cn(
+          "hidden md:flex flex-col shrink-0 border-r border-border apple-sidebar select-none z-30 overflow-hidden",
+          lockedViewport ? "h-full" : "sticky top-0 h-screen"
+        )}
       >
         <div
           className={cn(
@@ -238,7 +247,14 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
       </motion.aside>
 
       {/* Main workspace column */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">{children}</div>
+      <div
+        className={cn(
+          "flex-1 flex flex-col min-w-0",
+          lockedViewport ? "min-h-0 h-full overflow-hidden" : "min-h-screen"
+        )}
+      >
+        {children}
+      </div>
 
       {/* Mobile iOS-style translucent bottom tab bar */}
       <nav

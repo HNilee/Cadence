@@ -87,7 +87,7 @@ export function ConversationsApp({
   const [executingMsgId, setExecutingMsgId] = React.useState<string | null>(null);
   const [selectedActionIds, setSelectedActionIds] = React.useState<Record<string, Set<string>>>({});
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
-  const messagesEndRef = React.useRef<HTMLDivElement>(null);
+  const messagesScrollRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     setMounted(true);
@@ -162,7 +162,10 @@ export function ConversationsApp({
   const currentDomain: HistoryDomain = activeThread?.domain || newChatDomain;
 
   React.useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = messagesScrollRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
   }, [messages.length, sending]);
 
   // Pre-select actions on confirmation messages when opened
@@ -344,8 +347,8 @@ export function ConversationsApp({
   };
 
   return (
-    <AppShell onDisconnect={handleDisconnect}>
-      <div className="flex-1 flex flex-col min-h-0 h-[calc(100vh-4rem)] md:h-screen">
+    <AppShell onDisconnect={handleDisconnect} lockedViewport>
+      <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
         {/* Top bar */}
         <header className="shrink-0 z-20 apple-glass">
           <div className="px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
@@ -460,11 +463,11 @@ export function ConversationsApp({
           {/* Conversation list sidebar */}
           <aside
             className={cn(
-              "w-full lg:w-80 shrink-0 border-r border-border bg-surface/60 flex flex-col min-h-0",
+              "w-full lg:w-80 shrink-0 h-full overflow-hidden border-r border-border bg-surface/60 flex flex-col min-h-0",
               mobileShowThread ? "hidden lg:flex" : "flex"
             )}
           >
-            <div className="p-3 border-b border-border/70 flex flex-col gap-2">
+            <div className="shrink-0 p-3 border-b border-border/70 flex flex-col gap-2">
               <div className="relative">
                 <MagnifyingGlass
                   size={14}
@@ -514,7 +517,7 @@ export function ConversationsApp({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto cadence-scroll p-2 flex flex-col gap-1">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain cadence-scroll p-2 flex flex-col gap-1">
               {listQuery.isLoading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="h-16 rounded-xl bg-surface-subtle/60 animate-pulse" />
@@ -613,11 +616,14 @@ export function ConversationsApp({
           {/* Active chat thread pane */}
           <section
             className={cn(
-              "flex-1 flex flex-col min-w-0 min-h-0 bg-canvas",
+              "flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden bg-canvas",
               mobileShowThread ? "flex" : "hidden lg:flex"
             )}
           >
-            <div className="flex-1 overflow-y-auto cadence-scroll px-3 sm:px-6 py-5">
+            <div
+              ref={messagesScrollRef}
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain cadence-scroll px-3 sm:px-6 py-5"
+            >
               <div className="mx-auto max-w-3xl flex flex-col gap-4">
                 {!activeId ? (
                   <div className="py-12 sm:py-20 text-center flex flex-col items-center gap-4">
@@ -792,8 +798,6 @@ export function ConversationsApp({
                     </div>
                   </div>
                 )}
-
-                <div ref={messagesEndRef} />
               </div>
             </div>
 
