@@ -4,8 +4,8 @@
   "description": "Self-hosted, zero-database agentic calendar powered by Google Calendar API and n8n.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fbfbfa",
-  "theme_color": "#171614",
+  "background_color": "#f5f5f7",
+  "theme_color": "#f5f5f7",
   "icons": [
     {
       "src": "/icons/icon-192.svg",

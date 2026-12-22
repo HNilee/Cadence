@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { CalendarBlank, Moon, Sun, WarningCircle } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import { useLocale } from "./providers";
+import { CadenceLogo } from "./cadence-logo";
 import { Button } from "./ui/button";
 import { APPLE_SPRING } from "@/lib/springs";
 import type { SessionStatus } from "@/lib/types";
@@ -31,8 +32,8 @@ export function ConnectScreen({ session, authError }: ConnectScreenProps) {
       <header className="sticky top-0 z-20 apple-glass">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-system-red text-white shadow-[0_2px_6px_rgba(255,59,48,0.28)]">
-              <CalendarBlank size={16} weight="bold" />
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-border bg-surface text-ink shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+              <CadenceLogo size={20} />
             </span>
             <span className="text-[17px] tracking-[-0.025em] font-semibold">{t.appName}</span>
           </div>

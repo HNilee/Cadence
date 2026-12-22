@@ -16,6 +16,7 @@ import {
 } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import { useLocale } from "./providers";
+import { CadenceLogo } from "./cadence-logo";
 import { APPLE_SPRING, APPLE_SPRING_SNAPPY } from "@/lib/springs";
 import { cn } from "@/lib/utils";
 
@@ -115,8 +116,8 @@ export function AppShell({ children, onDisconnect, lockedViewport = false }: App
             href="/"
             className="flex items-center gap-2.5 min-w-0 apple-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
           >
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-system-red text-white shadow-[0_2px_6px_rgba(255,59,48,0.28)]">
-              <CalendarBlank size={16} weight="bold" />
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-border bg-surface text-ink shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+              <CadenceLogo size={20} />
             </span>
             {!collapsed && (
               <span className="text-[17px] font-semibold tracking-[-0.025em] text-ink truncate">
