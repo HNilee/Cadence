@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withGoogleSession } from "@/lib/api-guard";
 import { deleteCalendarEvent, updateCalendarEvent } from "@/lib/google-calendar";
+import { safeLogHistory } from "@/lib/history-sheets";
+import { EVENT_COLOR_OPTIONS } from "@/lib/colors";
 
 const patchEventSchema = z.object({
   summary: z.string().trim().min(1).max(250).optional(),
@@ -46,6 +48,20 @@ export async function PATCH(
       id: decodeURIComponent(eventId),
       ...parsed.data,
     });
+    const colorLabel = parsed.data.colorId
+      ? EVENT_COLOR_OPTIONS.find((opt) => opt.id === parsed.data.colorId)?.labelEn
+      : undefined;
+    await safeLogHistory(session.accessToken, session.refreshToken, {
+      domain: "calendar",
+      action: "UPDATE",
+      source: "manual",
+      summary: event.summary || parsed.data.summary || decodeURIComponent(eventId),
+      category: colorLabel || (parsed.data.isAllDay ? "All-day" : "Schedule"),
+      targetId: event.id,
+      details: parsed.data.start
+        ? `${parsed.data.start}${parsed.data.end ? ` -> ${parsed.data.end}` : ""}`
+        : parsed.data.location || "",
+    });
     return NextResponse.json({ event });
   });
 }
@@ -66,6 +82,15 @@ export async function DELETE(
 
   return withGoogleSession(request, async (session) => {
     await deleteCalendarEvent(session.accessToken, targetId);
+    await safeLogHistory(session.accessToken, session.refreshToken, {
+      domain: "calendar",
+      action: "DELETE",
+      source: "manual",
+      summary: searchParams.get("summary") || targetId,
+      category: scope === "series" ? "Recurring series" : "Schedule",
+      targetId,
+      details: scope === "series" ? "Deleted entire recurring series" : "Deleted event",
+    });
     return NextResponse.json({ ok: true, id: targetId });
   });
 }

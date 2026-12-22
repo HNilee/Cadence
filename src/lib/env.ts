@@ -53,3 +53,17 @@ export function getN8nConfig() {
   }
   return { webhookUrl, webhookSecret };
 }
+
+export function getN8nMoneyConfig() {
+  const webhookUrl =
+    process.env.N8N_MONEY_WEBHOOK_URL?.trim() || process.env.N8N_WEBHOOK_URL?.trim();
+  const webhookSecret = process.env.N8N_WEBHOOK_SECRET?.trim();
+  if (!webhookUrl || !webhookSecret) {
+    throw new Error("MISSING_N8N_CONFIG");
+  }
+  return {
+    webhookUrl,
+    webhookSecret,
+    isDedicated: Boolean(process.env.N8N_MONEY_WEBHOOK_URL?.trim()),
+  };
+}

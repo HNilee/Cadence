@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withGoogleSession } from "@/lib/api-guard";
 import { getN8nConfig, isN8nConfigured } from "@/lib/env";
+import { safeLogHistory } from "@/lib/history-sheets";
 import type { AgentProposedAction, AgentResponse } from "@/lib/types";
 
 const agentRequestSchema = z.object({
@@ -134,6 +135,20 @@ export async function POST(request: NextRequest) {
         proposedActions: normalizeActions(validated.data.proposedActions),
         errorCode: validated.data.errorCode,
       };
+
+      if (normalized.status === "EXECUTED" && normalized.executedActions?.length) {
+        for (const act of normalized.executedActions) {
+          await safeLogHistory(session.accessToken, session.refreshToken, {
+            domain: "calendar",
+            action: act.type === "CREATE" ? "ADD" : act.type === "DELETE" ? "DELETE" : "UPDATE",
+            source: "ai",
+            summary: act.summary,
+            category: act.isAllDay ? "All-day" : "Schedule",
+            targetId: act.eventId || "",
+            details: act.start ? `${act.start}${act.end ? ` -> ${act.end}` : ""}` : normalized.message,
+          });
+        }
+      }
 
       return NextResponse.json(normalized);
     } catch (error) {

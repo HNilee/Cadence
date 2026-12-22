@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   CalendarBlank,
+  ClockCounterClockwise,
   Moon,
   SidebarSimple,
   SignOut,
@@ -65,6 +66,12 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
       label: t.navMoney,
       active: pathname?.startsWith("/money") ?? false,
       icon: Wallet,
+    },
+    {
+      href: "/history",
+      label: t.navHistory,
+      active: pathname?.startsWith("/history") ?? false,
+      icon: ClockCounterClockwise,
     },
   ];
 
@@ -227,7 +234,7 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 apple-glass-top pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-2 h-16 px-4">
+        <div className="grid grid-cols-3 h-16 px-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (

@@ -2,6 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withGoogleSession } from "@/lib/api-guard";
 import { createCalendarEvent, listCalendarEvents } from "@/lib/google-calendar";
+import { safeLogHistory } from "@/lib/history-sheets";
+import { EVENT_COLOR_OPTIONS } from "@/lib/colors";
+
+function getCalendarCategory(colorId?: string, isAllDay?: boolean): string {
+  if (colorId) {
+    const found = EVENT_COLOR_OPTIONS.find((opt) => opt.id === colorId);
+    if (found) return found.labelEn;
+  }
+  return isAllDay ? "All-day" : "Schedule";
+}
 
 const createEventSchema = z.object({
   summary: z.string().trim().min(1).max(250),
@@ -51,6 +61,17 @@ export async function POST(request: NextRequest) {
 
   return withGoogleSession(request, async (session) => {
     const event = await createCalendarEvent(session.accessToken, parsed.data);
+    await safeLogHistory(session.accessToken, session.refreshToken, {
+      domain: "calendar",
+      action: "ADD",
+      source: "manual",
+      summary: event.summary || parsed.data.summary,
+      category: getCalendarCategory(parsed.data.colorId, parsed.data.isAllDay),
+      targetId: event.id,
+      details: `${parsed.data.start} -> ${parsed.data.end}${
+        parsed.data.location ? ` | ${parsed.data.location}` : ""
+      }`,
+    });
     return NextResponse.json({ event }, { status: 201 });
   });
 }

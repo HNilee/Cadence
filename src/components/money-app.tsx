@@ -14,6 +14,7 @@ import {
   Plus,
   SignOut,
   Sun,
+  TerminalWindow,
   WarningCircle,
 } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
@@ -33,6 +34,7 @@ import {
   formatIdr,
   MoneyTransactionModal,
 } from "./money-transaction-modal";
+import { MoneyCommandBar } from "./money-command-bar";
 import { useLocale } from "./providers";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -80,10 +82,24 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
   const [modalOpen, setModalOpen] = React.useState(false);
   const [modalMode, setModalMode] = React.useState<"create" | "edit">("create");
   const [editingTx, setEditingTx] = React.useState<MoneyTransaction | null>(null);
+  const [commandOpen, setCommandOpen] = React.useState(false);
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
+
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (session.authenticated) {
+          setCommandOpen((prev) => !prev);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [session.authenticated]);
 
   const handleAuthRevoked = React.useCallback(() => {
     setSession((prev) => ({ ...prev, authenticated: false, reason: "revoked" }));
@@ -279,9 +295,17 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
   };
 
   const handleDelete = async (tx: MoneyTransaction) => {
-    const res = await fetch(`/api/money/transactions/${encodeURIComponent(tx.id)}`, {
-      method: "DELETE",
+    const params = new URLSearchParams({
+      summary: tx.note ? `${tx.category}: ${tx.note}` : tx.category,
+      category: tx.category,
+      details: `${tx.type === "income" ? "+" : "-"}${formatIdr(tx.amount)} (${tx.date})`,
     });
+    const res = await fetch(
+      `/api/money/transactions/${encodeURIComponent(tx.id)}?${params.toString()}`,
+      {
+        method: "DELETE",
+      }
+    );
     if (res.status === 401) {
       handleAuthRevoked();
       throw new Error(t.authExpiredTitle);
@@ -386,6 +410,21 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
 
             <Button
               type="button"
+              variant="outline"
+              size="sm"
+              disabled={isMissingScope}
+              onClick={() => setCommandOpen(true)}
+              className="hidden md:inline-flex h-9 gap-2"
+            >
+              <TerminalWindow size={15} weight="bold" className="text-ink-muted" />
+              <span>{t.commandShortcut}</span>
+              <kbd className="rounded-md border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
+                Ctrl K
+              </kbd>
+            </Button>
+
+            <Button
+              type="button"
               size="sm"
               disabled={isMissingScope}
               onClick={() => {
@@ -393,10 +432,10 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
                 setEditingTx(null);
                 setModalOpen(true);
               }}
-              className="h-9 px-3"
+              className="h-9 px-3.5 rounded-full"
             >
               <Plus size={15} weight="bold" />
-              <span className="hidden sm:inline">{t.moneyAdd}</span>
+              <span>{t.moneyAdd}</span>
             </Button>
 
             {/* Compact mobile utility actions */}
@@ -890,6 +929,19 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
         </section>
       </main>
 
+      {/* Floating Money AI Command Bar button on mobile */}
+      <div className="fixed bottom-20 right-4 z-40 md:hidden">
+        <Button
+          type="button"
+          disabled={isMissingScope}
+          onClick={() => setCommandOpen(true)}
+          className="h-11 rounded-full px-4 shadow-[0_8px_24px_rgba(0,122,255,0.34)]"
+        >
+          <TerminalWindow size={18} weight="bold" />
+          <span>{t.moneyAiTitle}</span>
+        </Button>
+      </div>
+
       <MoneyTransactionModal
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -898,6 +950,14 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
         onCreate={handleCreate}
         onUpdate={handleUpdate}
         onDelete={handleDelete}
+      />
+
+      <MoneyCommandBar
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        agentConfigured={Boolean(session.agentConfigured)}
+        onMutated={invalidateLedger}
+        onAuthRevoked={handleAuthRevoked}
       />
     </AppShell>
   );

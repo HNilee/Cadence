@@ -6,6 +6,7 @@ import {
   listMoneyTransactions,
   MissingDriveScopeError,
 } from "@/lib/money-sheets";
+import { safeLogHistory } from "@/lib/history-sheets";
 
 const createTxSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD"),
@@ -55,6 +56,19 @@ export async function POST(request: NextRequest) {
         session.refreshToken,
         parsed.data
       );
+      await safeLogHistory(session.accessToken, session.refreshToken, {
+        domain: "money",
+        action: "ADD",
+        source: "manual",
+        summary: transaction.note
+          ? `${transaction.category}: ${transaction.note}`
+          : transaction.category,
+        category: transaction.category,
+        targetId: transaction.id,
+        details: `${transaction.type === "income" ? "+" : "-"}Rp ${new Intl.NumberFormat(
+          "id-ID"
+        ).format(transaction.amount)} (${transaction.date})`,
+      });
       return NextResponse.json({ transaction }, { status: 201 });
     } catch (error) {
       if (error instanceof MissingDriveScopeError) {

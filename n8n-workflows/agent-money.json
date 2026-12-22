@@ -1,0 +1,190 @@
+{
+  "name": "Cadence - Agentic Money Tracker (Gemini + HITL)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cadence-money-agent",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-money",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "cadence-money-agent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "check-secret",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] }}",
+              "rightValue": "={{ $env.N8N_WEBHOOK_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "verify-secret",
+      "name": "Verify Secret",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'ERROR', errorCode: 'UNAUTHORIZED_WEBHOOK', message: 'Invalid webhook secret.' } }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "respond-401",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [460, 220]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ `User request: ${$json.body.prompt}\\nCurrent dateTime: ${$json.body.currentDateTime}\\nTimezone: ${$json.body.timezone}\\nPreferred language: ${$json.body.locale === 'en' ? 'English' : 'Indonesian'}\\nRecent transactions JSON: ${JSON.stringify($json.body.recentTransactions || [])}` }}",
+        "options": {
+          "systemMessage": "You are Cadence Money, a strict personal finance assistant that parses Indonesian and English daily income/expense commands into structured JSON actions for Google Sheets.\n\nRULES:\n1. Currency is IDR (integer Rupiah, no decimals). Parse shortcuts accurately: '45rb' / '45k' -> 45000, '1,5jt' / '1.5m' -> 1500000, '200 ribu' -> 200000.\n2. Resolve relative dates ('hari ini', 'today', 'kemarin', 'yesterday') using Current dateTime and Timezone into YYYY-MM-DD.\n3. Expense categories: Makan, Transport, Tagihan, Belanja, Kesehatan, Hiburan, Pendidikan, Lainnya.\n   Income categories: Gaji, Freelance, Bonus, Investasi, Lainnya.\n4. SAFETY & HITL:\n   - For a single unambiguous CREATE or UPDATE request (with known amount, type, date), return status `READY_TO_EXECUTE` with 1 item in `proposedActions` (Cadence executes it directly and records History).\n   - For ANY DELETE request, ALWAYS return `REQUIRES_CONFIRMATION`.\n   - For ANY request affecting more than 1 transaction, or if more than 1 recent transaction matches an UPDATE/DELETE, return `REQUIRES_CONFIRMATION` listing all candidates with exact `txId`.\n   - If amount or intent is missing, return `NEEDS_INFO` with a concise follow-up question in `message`.\n5. OUTPUT STRICT RAW JSON ONLY (no markdown fences, no extra prose):\n{\n  \"status\": \"READY_TO_EXECUTE\" | \"REQUIRES_CONFIRMATION\" | \"NEEDS_INFO\" | \"ERROR\",\n  \"message\": \"string\",\n  \"proposedActions\": [\n    {\n      \"id\": \"mact-1\",\n      \"type\": \"CREATE\" | \"UPDATE\" | \"DELETE\",\n      \"txId\": \"optional-existing-id-for-update-or-delete\",\n      \"date\": \"YYYY-MM-DD\",\n      \"txType\": \"income\" | \"expense\",\n      \"amount\": 45000,\n      \"category\": \"Makan\",\n      \"note\": \"Makan siang\",\n      \"summary\": \"Makan: Makan siang (Rp 45.000)\",\n      \"reason\": \"optional explanation\"\n    }\n  ]\n}"
+        }
+      },
+      "id": "money-agent",
+      "name": "Cadence Money Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [460, -40]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "gemini-money-model",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [460, -250],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_GOOGLE_AI_STUDIO_CREDENTIAL_ID",
+          "name": "Google Gemini (AI Studio)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = String($input.first().json.output || '').trim();\nconst cleaned = raw.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/\\s*```$/i, '').trim();\ntry {\n  const parsed = JSON.parse(cleaned);\n  if (!parsed || !parsed.status || !parsed.message) {\n    throw new Error('Missing status/message');\n  }\n  return [{ json: parsed }];\n} catch {\n  return [{\n    json: {\n      status: 'NEEDS_INFO',\n      message: raw || 'Could not parse money command. Please specify amount and type.'\n    }\n  }];\n}"
+      },
+      "id": "normalize-money-json",
+      "name": "Normalize JSON Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, -40]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond-money-ok",
+      "name": "Respond to Cadence",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [980, -40]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Verify Secret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Secret": {
+      "main": [
+        [
+          {
+            "node": "Cadence Money Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Cadence Money Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cadence Money Agent": {
+      "main": [
+        [
+          {
+            "node": "Normalize JSON Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize JSON Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Cadence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

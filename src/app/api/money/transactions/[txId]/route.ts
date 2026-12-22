@@ -6,6 +6,7 @@ import {
   MissingDriveScopeError,
   updateMoneyTransaction,
 } from "@/lib/money-sheets";
+import { safeLogHistory } from "@/lib/history-sheets";
 
 const patchTxSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -46,6 +47,19 @@ export async function PATCH(
         session.refreshToken,
         { id: decodeURIComponent(txId), ...parsed.data }
       );
+      await safeLogHistory(session.accessToken, session.refreshToken, {
+        domain: "money",
+        action: "UPDATE",
+        source: "manual",
+        summary: transaction.note
+          ? `${transaction.category}: ${transaction.note}`
+          : transaction.category,
+        category: transaction.category,
+        targetId: transaction.id,
+        details: `${transaction.type === "income" ? "+" : "-"}Rp ${new Intl.NumberFormat(
+          "id-ID"
+        ).format(transaction.amount)} (${transaction.date})`,
+      });
       return NextResponse.json({ transaction });
     } catch (error) {
       if (error instanceof MissingDriveScopeError) {
@@ -68,6 +82,11 @@ export async function DELETE(
     return NextResponse.json({ error: "INVALID_ID", message: "txId is required." }, { status: 400 });
   }
 
+  const { searchParams } = new URL(request.url);
+  const summaryParam = searchParams.get("summary") || "";
+  const categoryParam = searchParams.get("category") || "Lainnya";
+  const detailsParam = searchParams.get("details") || "";
+
   return withGoogleSession(request, async (session) => {
     try {
       await deleteMoneyTransaction(
@@ -75,6 +94,15 @@ export async function DELETE(
         session.refreshToken,
         decodeURIComponent(txId)
       );
+      await safeLogHistory(session.accessToken, session.refreshToken, {
+        domain: "money",
+        action: "DELETE",
+        source: "manual",
+        summary: summaryParam || decodeURIComponent(txId),
+        category: categoryParam,
+        targetId: decodeURIComponent(txId),
+        details: detailsParam || "Deleted transaction",
+      });
       return NextResponse.json({ ok: true, id: txId });
     } catch (error) {
       if (error instanceof MissingDriveScopeError) {

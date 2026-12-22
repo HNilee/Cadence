@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withGoogleSession } from "@/lib/api-guard";
 import { executeProposedAction } from "@/lib/google-calendar";
+import { safeLogHistory } from "@/lib/history-sheets";
 
 const actionSchema = z.object({
   id: z.string(),
@@ -57,6 +58,17 @@ export async function POST(request: NextRequest) {
       try {
         const res = await executeProposedAction(session.accessToken, action);
         results.push({ id: action.id, ...res });
+        await safeLogHistory(session.accessToken, session.refreshToken, {
+          domain: "calendar",
+          action: action.type === "CREATE" ? "ADD" : action.type === "DELETE" ? "DELETE" : "UPDATE",
+          source: "ai",
+          summary: res.summary,
+          category: action.isAllDay ? "All-day" : "Schedule",
+          targetId: res.eventId || "",
+          details:
+            action.reason ||
+            (action.start ? `${action.start}${action.end ? ` -> ${action.end}` : ""}` : ""),
+        });
       } catch (error) {
         results.push({
           id: action.id,

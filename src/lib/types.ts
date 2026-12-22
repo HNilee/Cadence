@@ -121,3 +121,53 @@ export interface MoneyLedgerResponse {
   spreadsheetUrl: string;
   transactions: MoneyTransaction[];
 }
+
+export type HistoryDomain = "calendar" | "money";
+export type HistoryAction = "ADD" | "UPDATE" | "DELETE";
+export type HistorySource = "manual" | "ai";
+
+export interface HistoryEntry {
+  id: string;
+  timestamp: string; // ISO 8601
+  domain: HistoryDomain;
+  action: HistoryAction;
+  source: HistorySource;
+  summary: string;
+  category: string;
+  targetId: string;
+  details: string;
+}
+
+export interface HistoryResponse {
+  spreadsheetId: string;
+  spreadsheetUrl: string;
+  entries: HistoryEntry[];
+}
+
+export interface MoneyAgentProposedAction {
+  id: string;
+  type: AgentActionType;
+  txId?: string;
+  date?: string; // YYYY-MM-DD
+  txType?: MoneyTransactionType;
+  amount?: number;
+  category?: string;
+  note?: string;
+  summary: string;
+  reason?: string;
+}
+
+export type MoneyAgentResponseStatus =
+  | "EXECUTED"
+  | "READY_TO_EXECUTE"
+  | "REQUIRES_CONFIRMATION"
+  | "NEEDS_INFO"
+  | "ERROR";
+
+export interface MoneyAgentResponse {
+  status: MoneyAgentResponseStatus;
+  message: string;
+  executedActions?: MoneyAgentProposedAction[];
+  proposedActions?: MoneyAgentProposedAction[];
+  errorCode?: string;
+}

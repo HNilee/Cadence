@@ -181,6 +181,7 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
 
   const handleDelete = async (event: CalendarEvent, scope: "instance" | "series") => {
     const params = new URLSearchParams();
+    if (event.summary) params.set("summary", event.summary);
     if (scope === "series" && event.recurringEventId) {
       params.set("scope", "series");
       params.set("recurringEventId", event.recurringEventId);
