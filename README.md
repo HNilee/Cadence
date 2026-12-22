@@ -40,11 +40,12 @@ Google Calendar acts as the single source of truth (SSOT). Cadence stores no cal
 ## Google Cloud OAuth Setup (Testing Mode)
 
 1. Create a project in [Google Cloud Console](https://console.cloud.google.com/).
-2. Enable **Google Calendar API**, **Google Drive API**, and **Google Sheets API**.
+2. Enable **Google Calendar API**, **Google Drive API**, **Google Sheets API**, and **Gmail API** (for automatic BCA / bank transaction email sync).
 3. Configure **OAuth consent screen** (Google Auth Platform) as External (Testing mode) and add your Google email under **Audience → Test users**.
 4. Under **Data Access**, add scopes:
    - `https://www.googleapis.com/auth/calendar.events`
    - `https://www.googleapis.com/auth/drive.file`
+   - `https://www.googleapis.com/auth/gmail.readonly`
 5. Create an **OAuth Client ID** (Web application) and add Authorized redirect URI:
    - Local: `http://localhost:3000/api/auth/callback`
    - Production: `https://your-domain/api/auth/callback`

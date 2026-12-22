@@ -112,7 +112,8 @@ function parseHistoryRow(row: string[]): HistoryEntry | null {
   const safeDomain: HistoryDomain = domain === "money" ? "money" : "calendar";
   const safeAction: HistoryAction =
     action === "UPDATE" ? "UPDATE" : action === "DELETE" ? "DELETE" : "ADD";
-  const safeSource: HistorySource = source === "ai" ? "ai" : "manual";
+  const safeSource: HistorySource =
+    source === "ai" ? "ai" : source === "gmail" ? "gmail" : "manual";
 
   return {
     id,

@@ -3,6 +3,7 @@ import type {
   CreateMoneyTransactionInput,
   MoneyLedgerResponse,
   MoneyTransaction,
+  MoneyTransactionSource,
   MoneyTransactionType,
   UpdateMoneyTransactionInput,
 } from "./types";
@@ -13,7 +14,17 @@ const SHEET_TAB_NAME = "Transactions";
 const LEDGER_APP_PROP_KEY = "cadence_app";
 const LEDGER_APP_PROP_VALUE = "money_ledger";
 const LEDGER_TITLE = "Cadence Money Ledger";
-const HEADER_ROW = ["id", "date", "type", "amount", "category", "note", "createdAt"];
+const HEADER_ROW = [
+  "id",
+  "date",
+  "type",
+  "amount",
+  "category",
+  "note",
+  "createdAt",
+  "source",
+  "externalId",
+];
 
 export class MissingDriveScopeError extends Error {
   constructor(
@@ -144,7 +155,7 @@ async function createLedgerSpreadsheet(
   // Write header row
   await googleJsonFetch(
     `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(
-      `${SHEET_TAB_NAME}!A1:G1`
+      `${SHEET_TAB_NAME}!A1:I1`
     )}?valueInputOption=RAW`,
     accessToken,
     {
@@ -194,11 +205,13 @@ export async function ensureMoneyLedger(
 }
 
 function parseRow(row: string[]): MoneyTransaction | null {
-  const [id, date, rawType, rawAmount, category, note, createdAt] = row;
+  const [id, date, rawType, rawAmount, category, note, createdAt, rawSource, externalId] = row;
   if (!id || !date) return null;
   const type: MoneyTransactionType = rawType === "income" ? "income" : "expense";
   const amount = Number(rawAmount);
   if (!Number.isFinite(amount) || amount < 0) return null;
+  const source: MoneyTransactionSource =
+    rawSource === "gmail" ? "gmail" : rawSource === "ai" ? "ai" : "manual";
   return {
     id,
     date,
@@ -207,11 +220,23 @@ function parseRow(row: string[]): MoneyTransaction | null {
     category: category || "Lainnya",
     note: note || "",
     createdAt: createdAt || `${date}T00:00:00.000Z`,
+    source,
+    externalId: externalId || "",
   };
 }
 
 function toRow(tx: MoneyTransaction): (string | number)[] {
-  return [tx.id, tx.date, tx.type, tx.amount, tx.category, tx.note, tx.createdAt];
+  return [
+    tx.id,
+    tx.date,
+    tx.type,
+    tx.amount,
+    tx.category,
+    tx.note,
+    tx.createdAt,
+    tx.source || "manual",
+    tx.externalId || "",
+  ];
 }
 
 export async function listMoneyTransactions(
@@ -219,7 +244,7 @@ export async function listMoneyTransactions(
   refreshToken: string
 ): Promise<MoneyLedgerResponse> {
   const { spreadsheetId } = await ensureMoneyLedger(accessToken, refreshToken);
-  const range = encodeURIComponent(`${SHEET_TAB_NAME}!A2:G`);
+  const range = encodeURIComponent(`${SHEET_TAB_NAME}!A2:I`);
 
   let values: string[][] = [];
   try {
@@ -277,9 +302,11 @@ export async function createMoneyTransaction(
     category: input.category.trim() || "Lainnya",
     note: (input.note || "").trim(),
     createdAt: new Date().toISOString(),
+    source: input.source || "manual",
+    externalId: input.externalId || "",
   };
 
-  const range = encodeURIComponent(`${SHEET_TAB_NAME}!A:G`);
+  const range = encodeURIComponent(`${SHEET_TAB_NAME}!A:I`);
   await googleJsonFetch(
     `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
     accessToken,
@@ -299,7 +326,7 @@ async function findRowIndexById(
   spreadsheetId: string,
   id: string
 ): Promise<{ rowNumber: number; existing: MoneyTransaction | null }> {
-  const range = encodeURIComponent(`${SHEET_TAB_NAME}!A2:G`);
+  const range = encodeURIComponent(`${SHEET_TAB_NAME}!A2:I`);
   const res = await googleJsonFetch<{ values?: string[][] }>(
     `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${range}?valueRenderOption=UNFORMATTED_VALUE`,
     accessToken
@@ -336,9 +363,11 @@ export async function updateMoneyTransaction(
     category: input.category !== undefined ? input.category.trim() || "Lainnya" : existing.category,
     note: input.note !== undefined ? input.note.trim() : existing.note,
     createdAt: existing.createdAt,
+    source: existing.source || "manual",
+    externalId: existing.externalId || "",
   };
 
-  const range = encodeURIComponent(`${SHEET_TAB_NAME}!A${rowNumber}:G${rowNumber}`);
+  const range = encodeURIComponent(`${SHEET_TAB_NAME}!A${rowNumber}:I${rowNumber}`);
   await googleJsonFetch(
     `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${range}?valueInputOption=USER_ENTERED`,
     accessToken,

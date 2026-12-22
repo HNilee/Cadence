@@ -9,6 +9,7 @@ import {
   CalendarBlank,
   CircleNotch,
   DownloadSimple,
+  EnvelopeSimple,
   MagnifyingGlass,
   Moon,
   SignOut,
@@ -243,6 +244,12 @@ export function HistoryApp({ initialSession, authError }: HistoryAppProps) {
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent px-1.5 py-0.5 rounded-md bg-accent-soft">
                   <TerminalWindow size={10} weight="bold" />
                   AI
+                </span>
+              )}
+              {entry.source === "gmail" && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#176b2c] dark:text-[#7ee89a] px-1.5 py-0.5 rounded-md bg-[#34c759]/14 dark:bg-[#30d158]/20">
+                  <EnvelopeSimple size={10} weight="bold" />
+                  Gmail
                 </span>
               )}
             </div>
@@ -482,6 +489,7 @@ export function HistoryApp({ initialSession, authError }: HistoryAppProps) {
             <option value="all">{t.historySourceAll}</option>
             <option value="manual">{t.historySourceManual}</option>
             <option value="ai">{t.historySourceAi}</option>
+            <option value="gmail">{t.historySourceGmail}</option>
           </select>
 
           <select

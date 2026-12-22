@@ -94,6 +94,7 @@ export interface SessionStatus {
 }
 
 export type MoneyTransactionType = "income" | "expense";
+export type MoneyTransactionSource = "manual" | "ai" | "gmail";
 
 export interface MoneyTransaction {
   id: string;
@@ -103,6 +104,8 @@ export interface MoneyTransaction {
   category: string;
   note: string;
   createdAt: string;
+  source?: MoneyTransactionSource;
+  externalId?: string;
 }
 
 export interface CreateMoneyTransactionInput {
@@ -111,6 +114,8 @@ export interface CreateMoneyTransactionInput {
   amount: number;
   category: string;
   note?: string;
+  source?: MoneyTransactionSource;
+  externalId?: string;
 }
 
 export interface UpdateMoneyTransactionInput extends Partial<CreateMoneyTransactionInput> {
@@ -125,7 +130,7 @@ export interface MoneyLedgerResponse {
 
 export type HistoryDomain = "calendar" | "money";
 export type HistoryAction = "ADD" | "UPDATE" | "DELETE";
-export type HistorySource = "manual" | "ai";
+export type HistorySource = "manual" | "ai" | "gmail";
 
 export interface HistoryEntry {
   id: string;

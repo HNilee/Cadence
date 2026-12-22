@@ -8,6 +8,7 @@ import {
   ArrowSquareOut,
   CircleNotch,
   DownloadSimple,
+  EnvelopeSimple,
   MagnifyingGlass,
   Moon,
   PencilSimple,
@@ -43,6 +44,7 @@ import type {
   CreateMoneyTransactionInput,
   MoneyLedgerResponse,
   MoneyTransaction,
+  MoneyTransactionSource,
   MoneyTransactionType,
   SessionStatus,
   UpdateMoneyTransactionInput,
@@ -76,6 +78,7 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
   const [session, setSession] = React.useState<SessionStatus>(initialSession);
   const [rangeKey, setRangeKey] = React.useState<RangeKey>("30d");
   const [typeFilter, setTypeFilter] = React.useState<"all" | MoneyTransactionType>("all");
+  const [sourceFilter, setSourceFilter] = React.useState<"all" | MoneyTransactionSource>("all");
   const [search, setSearch] = React.useState("");
   const [showNet, setShowNet] = React.useState(false);
 
@@ -83,6 +86,9 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
   const [modalMode, setModalMode] = React.useState<"create" | "edit">("create");
   const [editingTx, setEditingTx] = React.useState<MoneyTransaction | null>(null);
   const [commandOpen, setCommandOpen] = React.useState(false);
+  const [syncingGmail, setSyncingGmail] = React.useState(false);
+  const [missingGmailScope, setMissingGmailScope] = React.useState(false);
+  const autoSyncedRef = React.useRef(false);
 
   React.useEffect(() => {
     setMounted(true);
@@ -140,7 +146,65 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
 
   const invalidateLedger = React.useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ["money-ledger"] });
+    await queryClient.invalidateQueries({ queryKey: ["change-history"] });
   }, [queryClient]);
+
+  const handleSyncGmail = React.useCallback(
+    async (silent = false) => {
+      if (syncingGmail) return;
+      setSyncingGmail(true);
+      try {
+        const res = await fetch("/api/money/gmail/sync", { method: "POST" });
+        if (res.status === 401) {
+          handleAuthRevoked();
+          return;
+        }
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          message?: string;
+          importedCount?: number;
+        };
+        if (res.status === 403 && data.error === "MISSING_GMAIL_SCOPE") {
+          setMissingGmailScope(true);
+          if (!silent) {
+            toast.error(t.moneyGmailMissingScopeTitle);
+          }
+          return;
+        }
+        if (!res.ok) {
+          if (!silent) {
+            toast.error(data.message || t.toastError);
+          }
+          return;
+        }
+        setMissingGmailScope(false);
+        const count = data.importedCount || 0;
+        if (count > 0) {
+          toast.success(`${count} ${t.moneyGmailImported}`);
+          await invalidateLedger();
+        } else if (!silent) {
+          toast.success(t.moneyGmailNoNew);
+        }
+      } catch {
+        if (!silent) toast.error(t.toastError);
+      } finally {
+        setSyncingGmail(false);
+      }
+    },
+    [syncingGmail, handleAuthRevoked, invalidateLedger, t]
+  );
+
+  // Silently scan Gmail once per visit after the ledger finishes loading
+  React.useEffect(() => {
+    if (
+      session.authenticated &&
+      ledgerQuery.isSuccess &&
+      !autoSyncedRef.current
+    ) {
+      autoSyncedRef.current = true;
+      void handleSyncGmail(true);
+    }
+  }, [session.authenticated, ledgerQuery.isSuccess, handleSyncGmail]);
 
   // Compute date bounds for the selected range
   const { filteredByRange, chartData } = React.useMemo(() => {
@@ -248,6 +312,8 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
     const q = search.trim().toLowerCase();
     return filteredByRange.filter((tx) => {
       if (typeFilter !== "all" && tx.type !== typeFilter) return false;
+      const txSource: MoneyTransactionSource = tx.source || "manual";
+      if (sourceFilter !== "all" && txSource !== sourceFilter) return false;
       if (!q) return true;
       return (
         tx.category.toLowerCase().includes(q) ||
@@ -255,7 +321,7 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
         tx.date.includes(q)
       );
     });
-  }, [filteredByRange, typeFilter, search]);
+  }, [filteredByRange, typeFilter, sourceFilter, search]);
 
   const handleCreate = async (input: CreateMoneyTransactionInput) => {
     const res = await fetch("/api/money/transactions", {
@@ -412,6 +478,24 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
               type="button"
               variant="outline"
               size="sm"
+              disabled={isMissingScope || syncingGmail}
+              onClick={() => void handleSyncGmail(false)}
+              className="h-9 gap-1.5 rounded-full"
+            >
+              {syncingGmail ? (
+                <CircleNotch size={14} weight="bold" className="animate-spin" />
+              ) : (
+                <EnvelopeSimple size={14} weight="bold" />
+              )}
+              <span className="hidden sm:inline">
+                {syncingGmail ? t.moneySyncingGmail : t.moneySyncGmail}
+              </span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
               disabled={isMissingScope}
               onClick={() => setCommandOpen(true)}
               className="hidden md:inline-flex h-9 gap-2"
@@ -497,6 +581,29 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
             <a
               href="/api/auth/login"
               className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-primary px-4 text-xs font-medium text-primary-ink hover:opacity-90 transition-opacity"
+            >
+              {t.reconnectGoogle}
+            </a>
+          </div>
+        )}
+
+        {missingGmailScope && !isMissingScope && (
+          <div
+            role="status"
+            className="rounded-2xl border border-border-strong bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-3">
+              <EnvelopeSimple size={19} weight="bold" className="shrink-0 mt-0.5 text-accent" />
+              <div>
+                <p className="text-sm font-semibold text-ink">{t.moneyGmailMissingScopeTitle}</p>
+                <p className="mt-0.5 text-xs text-ink-muted leading-relaxed">
+                  {t.moneyGmailMissingScopeBody}
+                </p>
+              </div>
+            </div>
+            <a
+              href="/api/auth/login"
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-primary px-4 text-xs font-medium text-primary-ink apple-press"
             >
               {t.reconnectGoogle}
             </a>
@@ -784,7 +891,21 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
         {/* Continuous transaction ledger */}
         <section className="apple-card overflow-hidden">
           <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-ink">{t.moneyLedgerTitle}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold text-ink">{t.moneyLedgerTitle}</h2>
+              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                {t.moneyShowingCount} {visibleLedger.length} {t.moneyOfCount} {transactions.length}
+              </span>
+              {rangeKey !== "all" && transactions.length > visibleLedger.length && (
+                <button
+                  type="button"
+                  onClick={() => setRangeKey("all")}
+                  className="text-[11px] font-medium text-accent hover:underline underline-offset-4 cursor-pointer"
+                >
+                  {t.moneyShowAllTransactions}
+                </button>
+              )}
+            </div>
 
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <div className="inline-flex items-center rounded-md border border-border bg-surface-subtle p-0.5">
@@ -814,6 +935,18 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
                   );
                 })}
               </div>
+
+              <select
+                aria-label="Filter source"
+                value={sourceFilter}
+                onChange={(e) => setSourceFilter(e.target.value as "all" | MoneyTransactionSource)}
+                className="h-9 rounded-xl border border-border bg-surface/90 px-2.5 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <option value="all">{t.historySourceAll}</option>
+                <option value="gmail">{t.historySourceGmail}</option>
+                <option value="manual">{t.historySourceManual}</option>
+                <option value="ai">{t.historySourceAi}</option>
+              </select>
 
               <div className="relative flex-1 sm:w-56">
                 <MagnifyingGlass
@@ -866,10 +999,22 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
                         {isIncome ? "+" : "-"}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-sm font-medium text-ink truncate">
                             {tx.category}
                           </span>
+                          {tx.source === "gmail" && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                              <EnvelopeSimple size={10} weight="bold" />
+                              Gmail
+                            </span>
+                          )}
+                          {tx.source === "ai" && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#af52de]/14 dark:bg-[#bf5af2]/22 px-1.5 py-0.5 text-[10px] font-semibold text-[#6e2294] dark:text-[#e3a8ff]">
+                              <TerminalWindow size={10} weight="bold" />
+                              AI
+                            </span>
+                          )}
                           <span className="font-mono text-[11px] text-ink-muted tabular-nums shrink-0">
                             {tx.date}
                           </span>
