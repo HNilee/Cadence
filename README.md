@@ -6,8 +6,10 @@ Google Calendar acts as the single source of truth (SSOT). Cadence stores no cal
 
 ## Features (v1.0)
 
-- **Stateless Google OAuth 2.0**: Minimal `calendar.events` scope (`primary` calendar), automatic server-side access token refresh with in-flight deduplication, and clean reconnection handling when tokens expire or are revoked (including Google OAuth Testing Mode's 7-day limit).
+- **Stateless Google OAuth 2.0**: Minimal `calendar.events` and `drive.file` scopes (`primary` calendar + personal Google Sheets ledger), automatic server-side access token refresh with in-flight deduplication, and clean reconnection handling when tokens expire or are revoked (including Google OAuth Testing Mode's 7-day limit).
+- **Collapsible Sidebar Navigation**: Separates **Calendar** (`/`) and **Money Tracker** (`/money`) on desktop via a collapsible sidebar and on mobile via a fixed bottom tab bar.
 - **Manual Calendar UI**: Month, Week, and Day views with all-day events, recurring event instance/series edit and delete, drag-and-drop rescheduling, current-time indicator, optimistic updates, and window-focus revalidation via TanStack Query.
+- **Money Tracker (Google Sheets SSOT)**: Tracks daily income and expenses continuously in a personal `Cadence Money Ledger` spreadsheet in your Google Drive (zero local database), featuring a daily money activity line chart (`7D`, `14D`, `30D`, `Month`, `All`), category breakdown, searchable ledger, CSV export, and direct Google Sheets link.
 - **Bilingual & Themeable**: Lightweight ID / EN switcher and full Light / Dark mode.
 - **Agentic Command Bar (`Ctrl+K` / `Cmd+K`)**: Proxies natural-language commands through Next.js (`/api/agent`) to your self-hosted **n8n** workflow (powered by Google Gemini / Google AI Studio).
 - **Stateless Human-in-the-Loop (HITL)**: Destructive (`DELETE`), bulk, or ambiguous commands pause with interactive confirmation cards. Clicking Confirm executes the selected actions deterministically via `/api/agent/execute` against Google Calendar API without re-invoking the LLM.
@@ -36,9 +38,11 @@ Google Calendar acts as the single source of truth (SSOT). Cadence stores no cal
 ## Google Cloud OAuth Setup (Testing Mode)
 
 1. Create a project in [Google Cloud Console](https://console.cloud.google.com/).
-2. Enable **Google Calendar API**.
-3. Configure **OAuth consent screen** as External (Testing mode) and add your Google email under **Test users**.
-4. Add scope: `https://www.googleapis.com/auth/calendar.events`.
+2. Enable **Google Calendar API**, **Google Drive API**, and **Google Sheets API**.
+3. Configure **OAuth consent screen** (Google Auth Platform) as External (Testing mode) and add your Google email under **Audience → Test users**.
+4. Under **Data Access**, add scopes:
+   - `https://www.googleapis.com/auth/calendar.events`
+   - `https://www.googleapis.com/auth/drive.file`
 5. Create an **OAuth Client ID** (Web application) and add Authorized redirect URI:
    - Local: `http://localhost:3000/api/auth/callback`
    - Production: `https://your-domain/api/auth/callback`

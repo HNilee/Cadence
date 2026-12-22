@@ -4,7 +4,6 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, addMonths, differenceInCalendarDays, differenceInMilliseconds } from "date-fns";
 import {
-  CalendarBlank,
   CaretLeft,
   CaretRight,
   CircleNotch,
@@ -18,6 +17,7 @@ import {
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { useLocale } from "./providers";
+import { AppShell } from "./app-shell";
 import { ConnectScreen } from "./connect-screen";
 import { MonthView } from "./month-view";
 import { TimeGridView } from "./time-grid-view";
@@ -358,21 +358,12 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
       : `${t.months[anchorDate.getMonth()]} ${anchorDate.getFullYear()}`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink">
+    <AppShell onDisconnect={handleDisconnect}>
       {/* Top workspace bar */}
-      <header className="sticky top-0 z-30 border-b border-border bg-canvas/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 border-b border-border bg-canvas/95 backdrop-blur-sm">
         <div className="mx-auto max-w-[1440px] px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-          {/* Left: Brand + period navigation */}
-          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-ink">
-                <CalendarBlank size={17} weight="bold" />
-              </span>
-              <span className="hidden md:inline font-serif text-lg font-medium tracking-tight">
-                {t.appName}
-              </span>
-            </div>
-
+          {/* Left: Period navigation */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="flex items-center gap-1">
               <Button type="button" variant="outline" size="sm" onClick={goToday} className="h-9">
                 {t.today}
@@ -466,49 +457,50 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
               <span className="hidden sm:inline">{t.newEvent}</span>
             </Button>
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t.toggleLocale}
-              onClick={() => setLocale(locale === "id" ? "en" : "id")}
-              className="h-9 w-9 font-mono text-xs"
-            >
-              {locale === "id" ? "EN" : "ID"}
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t.toggleTheme}
-              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              className="h-9 w-9"
-            >
-              {mounted && resolvedTheme === "dark" ? (
-                <Sun size={16} weight="bold" />
-              ) : (
-                <Moon size={16} weight="bold" />
-              )}
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t.disconnect}
-              title={t.disconnect}
-              onClick={handleDisconnect}
-              className="h-9 w-9 text-ink-muted hover:text-ink"
-            >
-              <SignOut size={16} weight="bold" />
-            </Button>
+            {/* Compact mobile utility actions (desktop equivalents live in sidebar) */}
+            <div className="flex md:hidden items-center gap-0.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t.toggleLocale}
+                onClick={() => setLocale(locale === "id" ? "en" : "id")}
+                className="h-9 w-9 font-mono text-xs"
+              >
+                {locale === "id" ? "EN" : "ID"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t.toggleTheme}
+                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+                className="h-9 w-9"
+              >
+                {mounted && resolvedTheme === "dark" ? (
+                  <Sun size={16} weight="bold" />
+                ) : (
+                  <Moon size={16} weight="bold" />
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t.disconnect}
+                title={t.disconnect}
+                onClick={handleDisconnect}
+                className="h-9 w-9 text-ink-muted hover:text-ink"
+              >
+                <SignOut size={16} weight="bold" />
+              </Button>
+            </div>
           </div>
         </div>
       </header>
 
       {/* Main calendar canvas */}
-      <main className="flex-1 flex flex-col mx-auto w-full max-w-[1440px] px-3 sm:px-5 py-3 sm:py-4 pb-24 sm:pb-6 min-h-0">
+      <main className="flex-1 flex flex-col mx-auto w-full max-w-[1440px] px-3 sm:px-5 py-3 sm:py-4 pb-28 md:pb-6 min-h-0">
         {eventsQuery.isError && !(eventsQuery.error instanceof UnauthorizedError) && (
           <div
             role="alert"
@@ -570,12 +562,12 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
         )}
       </main>
 
-      {/* Floating Command Bar button (always accessible on mobile & desktop) */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
+      {/* Floating Command Bar button (positioned above mobile bottom nav) */}
+      <div className="fixed bottom-20 right-4 z-40 md:hidden">
         <Button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="h-12 rounded-lg px-4 border border-border-strong/20 shadow-[0_8px_24px_rgba(0,0,0,0.16)] md:hidden"
+          className="h-11 rounded-lg px-4 border border-border-strong/20 shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
         >
           <TerminalWindow size={18} weight="bold" />
           <span>{t.commandShortcut}</span>
@@ -608,6 +600,6 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
         onMutated={invalidateEvents}
         onAuthRevoked={handleAuthRevoked}
       />
-    </div>
+    </AppShell>
   );
 }

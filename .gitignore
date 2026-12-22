@@ -23,3 +23,6 @@ yarn-error.log*
 *.pem
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel
+.env*

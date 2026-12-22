@@ -91,3 +91,33 @@ export interface SessionStatus {
   reason?: "expired" | "revoked" | "missing" | "unconfigured";
   agentConfigured?: boolean;
 }
+
+export type MoneyTransactionType = "income" | "expense";
+
+export interface MoneyTransaction {
+  id: string;
+  date: string; // YYYY-MM-DD
+  type: MoneyTransactionType;
+  amount: number;
+  category: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface CreateMoneyTransactionInput {
+  date: string;
+  type: MoneyTransactionType;
+  amount: number;
+  category: string;
+  note?: string;
+}
+
+export interface UpdateMoneyTransactionInput extends Partial<CreateMoneyTransactionInput> {
+  id: string;
+}
+
+export interface MoneyLedgerResponse {
+  spreadsheetId: string;
+  spreadsheetUrl: string;
+  transactions: MoneyTransaction[];
+}

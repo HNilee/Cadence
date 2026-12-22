@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAppUrl, getGoogleConfig, isCookieSecure, isGoogleAuthConfigured } from "@/lib/env";
-import { GOOGLE_CALENDAR_SCOPE } from "@/lib/google-calendar";
+import { GOOGLE_OAUTH_SCOPES } from "@/lib/google-calendar";
 import { OAUTH_STATE_COOKIE_NAME } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     client_id: clientId,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: GOOGLE_CALENDAR_SCOPE,
+    scope: GOOGLE_OAUTH_SCOPES,
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "true",
