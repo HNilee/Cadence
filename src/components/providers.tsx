@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
 import { dictionaries, type Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -82,19 +83,21 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-      <QueryClientProvider client={queryClient}>
-        <LocaleProvider>
-          {children}
-          <Toaster
-            position="bottom-right"
-            toastOptions={{
-              className:
-                "!bg-surface !text-ink !border !border-border !rounded-lg !shadow-sm !text-sm",
-            }}
-          />
-        </LocaleProvider>
-      </QueryClientProvider>
-    </NextThemesProvider>
+    <MotionConfig reducedMotion="user">
+      <NextThemesProvider attribute="class" defaultTheme="system" enableSystem>
+        <QueryClientProvider client={queryClient}>
+          <LocaleProvider>
+            {children}
+            <Toaster
+              position="bottom-right"
+              toastOptions={{
+                className:
+                  "!apple-sheet !text-ink !rounded-2xl !text-sm !font-medium !px-4 !py-3",
+              }}
+            />
+          </LocaleProvider>
+        </QueryClientProvider>
+      </NextThemesProvider>
+    </MotionConfig>
   );
 }

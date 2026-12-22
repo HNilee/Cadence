@@ -14,50 +14,75 @@
   --color-ink-muted: var(--ink-muted);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-system-red: var(--system-red);
+  --color-system-green: var(--system-green);
+  --color-system-orange: var(--system-orange);
   --color-primary: var(--primary);
   --color-primary-ink: var(--primary-ink);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
 
-  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-newsreader), Georgia, serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui,
+    "Segoe UI", sans-serif;
+  --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI",
+    sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 :root {
-  --canvas: #fbfbfa;
+  --canvas: #f5f5f7;
   --surface: #ffffff;
-  --surface-subtle: #f3f2ee;
-  --surface-hover: #eceae4;
-  --border: #e6e4de;
-  --border-strong: #cfccc3;
-  --ink: #171614;
-  --ink-secondary: #43413c;
-  --ink-muted: #5c5952;
-  --accent: #c2410c;
-  --accent-soft: #fff0e8;
-  --primary: #171614;
-  --primary-ink: #fbfbfa;
-  --danger: #a61b1b;
-  --danger-soft: #fdecec;
+  --surface-subtle: #ededf0;
+  --surface-hover: #e5e5ea;
+  --border: rgba(60, 60, 67, 0.14);
+  --border-strong: rgba(60, 60, 67, 0.26);
+  --ink: #1d1d1f;
+  --ink-secondary: #48484a;
+  --ink-muted: #6e6e73;
+  --accent: #007aff;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+  --system-red: #ff3b30;
+  --system-green: #248a3d;
+  --system-orange: #c96a00;
+  --primary: #007aff;
+  --primary-ink: #ffffff;
+  --danger: #d70015;
+  --danger-soft: rgba(255, 59, 48, 0.1);
+
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.65);
+  --sidebar-bg: rgba(242, 242, 247, 0.8);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.03);
+  --sheet-shadow: 0 24px 64px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0.5px 1px rgba(0, 0, 0, 0.06);
 }
 
 .dark {
-  --canvas: #121211;
-  --surface: #191917;
-  --surface-subtle: #22221f;
-  --surface-hover: #2a2a26;
-  --border: #2e2d29;
-  --border-strong: #44423c;
-  --ink: #f2f1ec;
-  --ink-secondary: #cfccc2;
-  --ink-muted: #a39f95;
-  --accent: #ea580c;
-  --accent-soft: #2c1a11;
-  --primary: #f2f1ec;
-  --primary-ink: #121211;
-  --danger: #f06565;
-  --danger-soft: #2e1818;
+  --canvas: #000000;
+  --surface: #1c1c1e;
+  --surface-subtle: #2c2c2e;
+  --surface-hover: #3a3a3c;
+  --border: rgba(84, 84, 88, 0.42);
+  --border-strong: rgba(142, 142, 147, 0.46);
+  --ink: #f5f5f7;
+  --ink-secondary: #c7c7cc;
+  --ink-muted: #98989d;
+  --accent: #0a84ff;
+  --accent-soft: rgba(10, 132, 255, 0.2);
+  --system-red: #ff453a;
+  --system-green: #30d158;
+  --system-orange: #ff9f0a;
+  --primary: #0a84ff;
+  --primary-ink: #ffffff;
+  --danger: #ff6961;
+  --danger-soft: rgba(255, 69, 58, 0.16);
+
+  --glass-bg: rgba(28, 28, 30, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.12);
+  --sidebar-bg: rgba(22, 22, 24, 0.82);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px rgba(0, 0, 0, 0.36);
+  --sheet-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  --thumb-shadow: 0 1px 4px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 
 @layer base {
@@ -66,8 +91,18 @@
     background-color: var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    letter-spacing: -0.005em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 260ms ease, color 260ms ease;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.022em;
+    font-optical-sizing: auto;
   }
 
   * {
@@ -80,11 +115,63 @@
   }
 }
 
+/* Apple translucent chrome: floating headers, toolbars, and mobile tab bar */
+.apple-glass {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 -0.5px 0 var(--border);
+}
+
+.apple-glass-top {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 0.5px 0 var(--glass-edge), 0 -0.5px 0 var(--border);
+}
+
+/* Heavier structural material for desktop sidebar */
+.apple-sidebar {
+  background-color: var(--sidebar-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+
+/* Inset grouped surface cards (macOS / iOS Settings & Wallet aesthetic) */
+.apple-card {
+  background-color: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+
+.apple-sheet {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  backdrop-filter: blur(36px) saturate(190%);
+  border: 0.5px solid var(--glass-edge);
+  border-radius: 20px;
+  box-shadow: var(--sheet-shadow);
+}
+
+.apple-thumb {
+  background-color: var(--surface);
+  box-shadow: var(--thumb-shadow);
+}
+
+/* Instant pointer-down response */
+.apple-press {
+  transition: transform 90ms ease-out, opacity 120ms ease-out, background-color 140ms ease-out;
+}
+.apple-press:active {
+  transform: scale(0.97);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle custom scrollbars for calendar time grids */
+/* Subtle macOS-style scrollbars */
 .cadence-scroll::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -99,4 +186,38 @@
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
+}
+
+/* Reduced transparency accessibility */
+@media (prefers-reduced-transparency: reduce) {
+  .apple-glass,
+  .apple-glass-top,
+  .apple-sidebar,
+  .apple-sheet {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Increased contrast accessibility */
+@media (prefers-contrast: more) {
+  :root {
+    --border: rgba(0, 0, 0, 0.36);
+    --border-strong: rgba(0, 0, 0, 0.55);
+  }
+  .dark {
+    --border: rgba(255, 255, 255, 0.42);
+    --border-strong: rgba(255, 255, 255, 0.65);
+  }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  .apple-press {
+    transition: opacity 150ms ease;
+    transform: none !important;
+  }
 }

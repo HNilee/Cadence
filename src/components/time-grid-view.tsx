@@ -61,17 +61,17 @@ export function TimeGridView({
   const nowTopPx = (nowMinutes / 60) * HOUR_HEIGHT;
 
   return (
-    <div className="rounded-lg border border-border bg-surface overflow-hidden flex flex-col flex-1 min-h-[540px]">
+    <div className="apple-card overflow-hidden flex flex-col flex-1 min-h-[540px]">
       <div className="overflow-x-auto cadence-scroll flex flex-col flex-1 min-h-0">
         <div className={cn("flex flex-col flex-1 min-h-0", mode === "week" ? "min-w-[680px]" : "min-w-0")}>
           {/* Header row with dates */}
           <div
-            className="grid border-b border-border bg-surface-subtle/60 shrink-0"
+            className="grid border-b border-border bg-surface-subtle/40 shrink-0"
             style={{
               gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))`,
             }}
           >
-            <div className="px-2 py-2.5 border-r border-border text-[10px] font-mono text-ink-muted flex items-end justify-end">
+            <div className="px-2 py-2.5 border-r border-border/70 text-[10px] font-mono text-ink-muted flex items-end justify-end">
               {t.allDay}
             </div>
             {days.map((day) => {
@@ -82,16 +82,18 @@ export function TimeGridView({
               return (
                 <div
                   key={toDateOnlyString(day)}
-                  className="px-2 py-2 border-r last:border-r-0 border-border flex flex-col gap-1 min-w-0"
+                  className="px-2 py-2 border-r last:border-r-0 border-border/70 flex flex-col gap-1 min-w-0"
                 >
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
                       {t.weekdaysShort[day.getDay()]}
                     </span>
                     <span
                       className={cn(
-                        "inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-mono tabular-nums",
-                        today ? "bg-accent text-white font-semibold" : "text-ink font-medium"
+                        "inline-flex h-6.5 min-w-6.5 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums",
+                        today
+                          ? "bg-system-red text-white font-semibold shadow-[0_1px_4px_rgba(255,59,48,0.35)]"
+                          : "text-ink"
                       )}
                     >
                       {day.getDate()}
@@ -107,7 +109,7 @@ export function TimeGridView({
                             type="button"
                             onClick={() => onSelectEvent(ev)}
                             className={cn(
-                              "w-full truncate rounded border px-1.5 py-0.5 text-left text-[11px] font-medium cursor-pointer",
+                              "w-full truncate rounded-[7px] border px-2 py-0.5 text-left text-[11px] font-medium apple-press cursor-pointer",
                               tone.bg,
                               tone.text,
                               tone.border
@@ -210,8 +212,8 @@ export function TimeGridView({
                         style={{ top: `${nowTopPx}px` }}
                         className="pointer-events-none absolute left-0 right-0 z-20 flex items-center"
                       >
-                        <span className="-ml-1.5 h-2.5 w-2.5 rounded-full bg-accent shrink-0" />
-                        <div className="h-[1.5px] w-full bg-accent" />
+                        <span className="-ml-1.5 h-2.5 w-2.5 rounded-full bg-system-red shrink-0 shadow-[0_0_0_2px_var(--surface)]" />
+                        <div className="h-[1.5px] w-full bg-system-red" />
                       </div>
                     )}
 
@@ -240,7 +242,7 @@ export function TimeGridView({
                             width: `calc(${widthPct}% - 4px)`,
                           }}
                           className={cn(
-                            "absolute z-10 overflow-hidden rounded-md border px-2 py-1 text-left transition-opacity hover:opacity-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                            "absolute z-10 overflow-hidden rounded-[9px] border px-2 py-1 text-left apple-press hover:opacity-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                             tone.bg,
                             tone.text,
                             tone.border

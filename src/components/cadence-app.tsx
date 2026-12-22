@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "framer-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, addMonths, differenceInCalendarDays, differenceInMilliseconds } from "date-fns";
 import {
@@ -26,6 +27,7 @@ import { EventDetailDialog } from "./event-detail-dialog";
 import { CommandBar } from "./command-bar";
 import { Button } from "./ui/button";
 import { getEventDates, getVisibleRange, isAllDayEvent } from "@/lib/calendar-dates";
+import { APPLE_SPRING_SNAPPY } from "@/lib/springs";
 import type {
   CalendarEvent,
   CalendarView,
@@ -359,13 +361,13 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
 
   return (
     <AppShell onDisconnect={handleDisconnect}>
-      {/* Top workspace bar */}
-      <header className="sticky top-0 z-20 border-b border-border bg-canvas/95 backdrop-blur-sm">
+      {/* Top translucent glass workspace bar */}
+      <header className="sticky top-0 z-20 apple-glass">
         <div className="mx-auto max-w-[1440px] px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           {/* Left: Period navigation */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="flex items-center gap-1">
-              <Button type="button" variant="outline" size="sm" onClick={goToday} className="h-9">
+              <Button type="button" variant="outline" size="sm" onClick={goToday} className="h-9 rounded-full px-3.5">
                 {t.today}
               </Button>
               <Button
@@ -374,9 +376,9 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
                 size="icon-sm"
                 aria-label="Previous"
                 onClick={() => navigate(-1)}
-                className="h-9 w-9"
+                className="h-9 w-9 rounded-full"
               >
-                <CaretLeft size={16} weight="bold" />
+                <CaretLeft size={15} weight="bold" />
               </Button>
               <Button
                 type="button"
@@ -384,13 +386,13 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
                 size="icon-sm"
                 aria-label="Next"
                 onClick={() => navigate(1)}
-                className="h-9 w-9"
+                className="h-9 w-9 rounded-full"
               >
-                <CaretRight size={16} weight="bold" />
+                <CaretRight size={15} weight="bold" />
               </Button>
             </div>
 
-            <h1 className="font-serif text-lg sm:text-2xl font-medium tracking-tight truncate">
+            <h1 className="text-lg sm:text-[26px] font-semibold tracking-[-0.028em] leading-tight truncate">
               {periodHeading}
             </h1>
 
@@ -404,12 +406,12 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
             )}
           </div>
 
-          {/* Right: View switch + actions */}
+          {/* Right: iOS segmented control + actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
             <div
               role="group"
               aria-label="Calendar view"
-              className="inline-flex items-center rounded-md border border-border bg-surface-subtle p-0.5"
+              className="inline-flex items-center rounded-xl bg-surface-subtle/90 p-0.5 border border-border/60"
             >
               {(["month", "week", "day"] as CalendarView[]).map((v) => {
                 const label = v === "month" ? t.month : v === "week" ? t.week : t.day;
@@ -421,13 +423,19 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
                     aria-pressed={active}
                     onClick={() => setView(v)}
                     className={cn(
-                      "h-8 px-2.5 sm:px-3 rounded-[5px] text-xs font-medium transition-colors cursor-pointer",
-                      active
-                        ? "bg-surface text-ink border border-border"
-                        : "text-ink-muted hover:text-ink border border-transparent"
+                      "relative isolate h-8 px-2.5 sm:px-3.5 rounded-[9px] text-xs font-medium apple-press cursor-pointer",
+                      active ? "text-ink font-semibold" : "text-ink-muted hover:text-ink"
                     )}
                   >
-                    {label}
+                    {active && (
+                      <motion.span
+                        layoutId="calendar-view-thumb"
+                        transition={APPLE_SPRING_SNAPPY}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-[9px] apple-thumb z-0"
+                      />
+                    )}
+                    <span className="relative z-10">{label}</span>
                   </button>
                 );
               })}
@@ -562,12 +570,12 @@ export function CadenceApp({ initialSession, authError }: CadenceAppProps) {
         )}
       </main>
 
-      {/* Floating Command Bar button (positioned above mobile bottom nav) */}
+      {/* Floating Command Bar button (positioned above mobile bottom tab bar) */}
       <div className="fixed bottom-20 right-4 z-40 md:hidden">
         <Button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="h-11 rounded-lg px-4 border border-border-strong/20 shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
+          className="h-11 rounded-full px-4 shadow-[0_8px_24px_rgba(0,122,255,0.34)]"
         >
           <TerminalWindow size={18} weight="bold" />
           <span>{t.commandShortcut}</span>

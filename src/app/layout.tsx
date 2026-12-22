@@ -1,34 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, JetBrains_Mono, Newsreader } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
-
-const instrumentSans = Instrument_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-instrument-sans",
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-jetbrains-mono",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Cadence",
   description:
-    "Open-source, self-hosted agentic calendar powered by Next.js, Google Calendar API, and n8n.",
+    "Self-hosted, zero-database calendar and daily money tracker powered by Google Calendar, Google Sheets, and n8n.",
   manifest: "/manifest.json",
   applicationName: "Cadence",
   appleWebApp: {
@@ -48,9 +25,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfbfa" },
-    { media: "(prefers-color-scheme: dark)", color: "#121211" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
@@ -60,12 +38,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="id"
-      suppressHydrationWarning
-      className={`${instrumentSans.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
-    >
-      <body className="min-h-screen bg-canvas text-ink antialiased">
+    <html lang="id" suppressHydrationWarning>
+      <body className="min-h-screen bg-canvas text-ink antialiased selection:bg-accent-soft selection:text-ink">
         <Providers>{children}</Providers>
       </body>
     </html>

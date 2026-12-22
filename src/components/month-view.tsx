@@ -40,7 +40,6 @@ export function MonthView({
   const [dragOverKey, setDragOverKey] = React.useState<string | null>(null);
   const [draggingId, setDraggingId] = React.useState<string | null>(null);
 
-  // Monday-first weekday labels aligned with weekStartsOn: 1
   const orderedWeekdays = React.useMemo(
     () => [1, 2, 3, 4, 5, 6, 0].map((idx) => t.weekdaysShort[idx]),
     [t.weekdaysShort]
@@ -53,19 +52,19 @@ export function MonthView({
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
-      <div className="rounded-lg border border-border bg-surface overflow-hidden flex flex-col flex-1">
-        <div className="grid grid-cols-7 border-b border-border bg-surface-subtle/60">
+      <div className="apple-card overflow-hidden flex flex-col flex-1">
+        <div className="grid grid-cols-7 border-b border-border bg-surface-subtle/40">
           {orderedWeekdays.map((label) => (
             <div
               key={label}
-              className="px-1.5 sm:px-2.5 py-2 text-center sm:text-left text-[11px] font-medium uppercase tracking-wider text-ink-muted"
+              className="px-1.5 sm:px-3 py-2 text-center sm:text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted"
             >
               {label}
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 auto-rows-[minmax(62px,1fr)] sm:auto-rows-[minmax(112px,1fr)] divide-x divide-y divide-border flex-1">
+        <div className="grid grid-cols-7 auto-rows-[minmax(60px,1fr)] sm:auto-rows-[minmax(112px,1fr)] divide-x divide-y divide-border/70 flex-1">
           {days.map((day) => {
             const key = toDateOnlyString(day);
             const inMonth = isSameMonth(day, anchorDate);
@@ -97,18 +96,13 @@ export function MonthView({
                   const ev = events.find((item) => item.id === eventId);
                   if (ev) onMoveEventToDay(ev, day);
                 }}
-                onClick={() => {
-                  onSelectDate(day);
-                  if (window.innerWidth >= 640) {
-                    // Single click selects day; empty double-click or plus button creates event on desktop
-                  }
-                }}
+                onClick={() => onSelectDate(day)}
                 onDoubleClick={() => onCreateAtDate(day)}
                 className={cn(
                   "group relative flex flex-col p-1 sm:p-1.5 min-w-0 transition-colors cursor-pointer",
                   !inMonth && "bg-surface-subtle/35 text-ink-muted",
-                  isSelected && "bg-surface-subtle/70 sm:bg-surface",
-                  isDragOver && "bg-accent-soft/80 ring-1 ring-inset ring-accent"
+                  isSelected && "bg-accent-soft/45 sm:bg-surface",
+                  isDragOver && "bg-accent-soft ring-2 ring-inset ring-accent"
                 )}
               >
                 <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-1">
@@ -119,11 +113,11 @@ export function MonthView({
                       onSelectDate(day);
                     }}
                     className={cn(
-                      "inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-mono tabular-nums transition-colors cursor-pointer",
+                      "inline-flex h-6.5 min-w-6.5 items-center justify-center rounded-full px-1 text-[12px] font-medium tabular-nums apple-press cursor-pointer",
                       today
-                        ? "bg-accent text-white font-semibold"
+                        ? "bg-system-red text-white font-semibold shadow-[0_1px_4px_rgba(255,59,48,0.35)]"
                         : isSelected
-                          ? "bg-primary text-primary-ink font-semibold sm:bg-surface-subtle sm:text-ink"
+                          ? "bg-ink text-surface font-semibold sm:bg-surface-subtle sm:text-ink"
                           : inMonth
                             ? "text-ink"
                             : "text-ink-muted"
@@ -139,13 +133,13 @@ export function MonthView({
                       e.stopPropagation();
                       onCreateAtDate(day);
                     }}
-                    className="hidden sm:inline-flex h-5 w-5 items-center justify-center rounded text-ink-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-surface-hover hover:text-ink transition-opacity cursor-pointer"
+                    className="hidden sm:inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-surface-hover hover:text-ink transition-opacity cursor-pointer"
                   >
-                    <Plus size={12} weight="bold" />
+                    <Plus size={11} weight="bold" />
                   </button>
                 </div>
 
-                {/* Desktop event pills */}
+                {/* Desktop Apple Calendar event pills */}
                 <div className="hidden sm:flex flex-col gap-1 min-w-0">
                   {visibleDesktop.map((ev) => {
                     const tone = getEventTone(ev.colorId);
@@ -170,15 +164,15 @@ export function MonthView({
                           onSelectEvent(ev);
                         }}
                         className={cn(
-                          "w-full text-left truncate rounded border px-1.5 py-0.5 text-[11px] leading-tight transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                          "w-full text-left truncate rounded-[7px] border px-2 py-0.5 text-[11px] leading-snug apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                           tone.bg,
                           tone.text,
                           tone.border,
-                          draggingId === ev.id && "opacity-40"
+                          draggingId === ev.id && "opacity-40 scale-[0.98]"
                         )}
                       >
                         {!allDay && (
-                          <span className="font-mono tabular-nums opacity-75 mr-1">
+                          <span className="font-mono text-[10px] tabular-nums opacity-75 mr-1">
                             {formatTimeShort(start)}
                           </span>
                         )}
@@ -193,7 +187,7 @@ export function MonthView({
                         e.stopPropagation();
                         onSelectDate(day);
                       }}
-                      className="text-left px-1 text-[11px] font-medium text-ink-muted hover:text-ink cursor-pointer"
+                      className="text-left px-1.5 text-[11px] font-medium text-ink-muted hover:text-ink cursor-pointer"
                     >
                       +{overflowCount} {t.moreEvents}
                     </button>
@@ -202,20 +196,21 @@ export function MonthView({
 
                 {/* Mobile compact event indicator dots */}
                 {dayEvents.length > 0 && (
-                  <div className="flex sm:hidden flex-wrap items-center justify-center gap-0.5 mt-1">
-                    {dayEvents.slice(0, 4).map((ev) => {
+                  <div className="flex sm:hidden flex-wrap items-center justify-center gap-1 mt-1">
+                    {dayEvents.slice(0, 3).map((ev) => {
                       const tone = getEventTone(ev.colorId);
                       return (
                         <span
                           key={ev.id}
                           aria-hidden="true"
-                          className={cn("h-1.5 w-1.5 rounded-full border", tone.bg, tone.border)}
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: tone.swatch }}
                         />
                       );
                     })}
-                    {dayEvents.length > 4 && (
+                    {dayEvents.length > 3 && (
                       <span className="text-[9px] font-mono text-ink-muted leading-none">
-                        +{dayEvents.length - 4}
+                        +{dayEvents.length - 3}
                       </span>
                     )}
                   </div>
@@ -226,27 +221,27 @@ export function MonthView({
         </div>
       </div>
 
-      {/* Mobile selected-day agenda panel keeps Month view crisp and usable on phones */}
-      <div className="mt-3 sm:hidden rounded-lg border border-border bg-surface p-3">
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
-          <p className="text-sm font-medium text-ink">
+      {/* Mobile selected-day inset grouped agenda card */}
+      <div className="mt-3 sm:hidden apple-card p-3.5">
+        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border/70">
+          <p className="text-[15px] font-semibold tracking-[-0.015em] text-ink">
             {t.weekdaysLong[selectedDate.getDay()]}, {selectedDate.getDate()}{" "}
             {t.monthsShort[selectedDate.getMonth()]}
           </p>
           <button
             type="button"
             onClick={() => onCreateAtDate(selectedDate)}
-            className="inline-flex h-9 items-center gap-1 rounded-md border border-border bg-surface-subtle px-2.5 text-xs font-medium text-ink cursor-pointer"
+            className="inline-flex h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent apple-press cursor-pointer"
           >
-            <Plus size={13} weight="bold" />
+            <Plus size={12} weight="bold" />
             {t.newEvent}
           </button>
         </div>
 
         {selectedDayEvents.length === 0 ? (
-          <p className="py-4 text-center text-xs text-ink-muted">{t.noEventsToday}</p>
+          <p className="py-5 text-center text-xs text-ink-muted">{t.noEventsToday}</p>
         ) : (
-          <div className="mt-2 flex flex-col gap-1.5">
+          <div className="mt-2.5 flex flex-col gap-1.5">
             {selectedDayEvents.map((ev) => {
               const tone = getEventTone(ev.colorId);
               const { start, end, allDay } = getEventDates(ev);
@@ -256,7 +251,7 @@ export function MonthView({
                   type="button"
                   onClick={() => onSelectEvent(ev)}
                   className={cn(
-                    "flex items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-left min-h-[44px] cursor-pointer",
+                    "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left min-h-[46px] apple-press cursor-pointer",
                     tone.bg,
                     tone.text,
                     tone.border

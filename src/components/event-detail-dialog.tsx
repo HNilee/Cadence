@@ -95,7 +95,7 @@ export function EventDetailDialog({
               </span>
             )}
           </div>
-          <DialogTitle className="font-serif text-xl font-medium leading-snug">
+          <DialogTitle className="text-xl font-semibold tracking-[-0.02em] leading-snug">
             {event.summary || "(Untitled)"}
           </DialogTitle>
           <DialogDescription className="sr-only">{dateLine}</DialogDescription>

@@ -162,7 +162,7 @@ export function MoneyTransactionModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl font-medium">
+          <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">
             {mode === "edit" ? t.moneyEdit : t.moneyAdd}
           </DialogTitle>
           <DialogDescription className="sr-only">

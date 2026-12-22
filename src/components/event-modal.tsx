@@ -227,7 +227,7 @@ export function EventModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl font-medium">
+          <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">
             {mode === "edit" ? t.editEvent : t.newEvent}
           </DialogTitle>
           <DialogDescription className="sr-only">

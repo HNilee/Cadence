@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   CalendarBlank,
   Moon,
@@ -13,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import { useLocale } from "./providers";
+import { APPLE_SPRING, APPLE_SPRING_SNAPPY } from "@/lib/springs";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
@@ -68,29 +70,29 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
 
   return (
     <div className="min-h-screen flex bg-canvas text-ink">
-      {/* Desktop collapsible sidebar */}
-      <aside
+      {/* Desktop translucent macOS-style collapsible sidebar */}
+      <motion.aside
         aria-label="Primary navigation"
-        className={cn(
-          "hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-r border-border bg-surface transition-[width] duration-200 ease-out select-none z-30",
-          collapsed ? "w-16" : "w-56"
-        )}
+        initial={false}
+        animate={{ width: collapsed ? 68 : 232 }}
+        transition={APPLE_SPRING}
+        className="hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-r border-border apple-sidebar select-none z-30 overflow-hidden"
       >
         <div
           className={cn(
-            "h-14 border-b border-border flex items-center shrink-0",
+            "h-14 flex items-center shrink-0 border-b border-border/70",
             collapsed ? "justify-center px-2" : "justify-between px-3.5"
           )}
         >
           <Link
             href="/"
-            className="flex items-center gap-2.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-md"
+            className="flex items-center gap-2.5 min-w-0 apple-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
           >
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-canvas text-ink">
-              <CalendarBlank size={17} weight="bold" />
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-system-red text-white shadow-[0_2px_6px_rgba(255,59,48,0.28)]">
+              <CalendarBlank size={16} weight="bold" />
             </span>
             {!collapsed && (
-              <span className="font-serif text-lg font-medium tracking-tight truncate">
+              <span className="text-[17px] font-semibold tracking-[-0.025em] text-ink truncate">
                 {t.appName}
               </span>
             )}
@@ -102,9 +104,9 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
               onClick={toggleCollapsed}
               aria-label={t.sidebarCollapse}
               title={t.sidebarCollapse}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-hover/70 hover:text-ink apple-press cursor-pointer shrink-0"
             >
-              <SidebarSimple size={17} weight="bold" />
+              <SidebarSimple size={16} weight="bold" />
             </button>
           )}
         </div>
@@ -119,34 +121,43 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
                 title={collapsed ? item.label : undefined}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-md px-2.5 h-10 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  "relative isolate flex items-center gap-3 rounded-xl px-2.5 h-10 text-[13.5px] font-medium apple-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   collapsed && "justify-center px-0",
-                  item.active
-                    ? "bg-surface-subtle text-ink border border-border"
-                    : "text-ink-muted border border-transparent hover:bg-surface-subtle/60 hover:text-ink"
+                  item.active ? "text-ink" : "text-ink-muted hover:text-ink"
                 )}
               >
+                {item.active && (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    transition={APPLE_SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-xl apple-thumb z-0"
+                  />
+                )}
                 <Icon
                   size={18}
                   weight={item.active ? "fill" : "bold"}
-                  className={cn("shrink-0", item.active ? "text-accent" : "text-ink-muted")}
+                  className={cn(
+                    "relative z-10 shrink-0 transition-colors",
+                    item.active ? "text-accent" : "text-ink-muted"
+                  )}
                 />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-2.5 border-t border-border flex flex-col gap-1">
+        <div className="p-2.5 border-t border-border/70 flex flex-col gap-0.5">
           {collapsed && (
             <button
               type="button"
               onClick={toggleCollapsed}
               aria-label={t.sidebarExpand}
               title={t.sidebarExpand}
-              className="flex items-center justify-center h-9 rounded-md text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer"
+              className="flex items-center justify-center h-9 rounded-xl text-ink-muted hover:bg-surface-hover/70 hover:text-ink apple-press cursor-pointer"
             >
-              <SidebarSimple size={17} weight="bold" />
+              <SidebarSimple size={16} weight="bold" />
             </button>
           )}
 
@@ -156,7 +167,7 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
             aria-label={t.toggleLocale}
             title={t.toggleLocale}
             className={cn(
-              "flex items-center gap-3 h-9 rounded-md px-2.5 text-xs font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer",
+              "flex items-center gap-3 h-9 rounded-xl px-2.5 text-xs font-medium text-ink-secondary hover:bg-surface-hover/70 hover:text-ink apple-press cursor-pointer",
               collapsed && "justify-center px-0"
             )}
           >
@@ -164,7 +175,9 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
               {locale === "id" ? "EN" : "ID"}
             </span>
             {!collapsed && (
-              <span>{locale === "id" ? "Switch to English" : "Ganti ke Bahasa"}</span>
+              <span className="truncate">
+                {locale === "id" ? "English" : "Bahasa Indonesia"}
+              </span>
             )}
           </button>
 
@@ -174,7 +187,7 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
             aria-label={t.toggleTheme}
             title={t.toggleTheme}
             className={cn(
-              "flex items-center gap-3 h-9 rounded-md px-2.5 text-xs font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer",
+              "flex items-center gap-3 h-9 rounded-xl px-2.5 text-xs font-medium text-ink-secondary hover:bg-surface-hover/70 hover:text-ink apple-press cursor-pointer",
               collapsed && "justify-center px-0"
             )}
           >
@@ -184,7 +197,9 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
               <Moon size={17} weight="bold" className="shrink-0" />
             )}
             {!collapsed && (
-              <span>{mounted && resolvedTheme === "dark" ? t.themeLight : t.themeDark}</span>
+              <span className="truncate">
+                {mounted && resolvedTheme === "dark" ? t.themeLight : t.themeDark}
+              </span>
             )}
           </button>
 
@@ -194,25 +209,25 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
             aria-label={t.disconnect}
             title={t.disconnect}
             className={cn(
-              "flex items-center gap-3 h-9 rounded-md px-2.5 text-xs font-medium text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer",
+              "flex items-center gap-3 h-9 rounded-xl px-2.5 text-xs font-medium text-ink-muted hover:bg-danger-soft hover:text-danger apple-press cursor-pointer",
               collapsed && "justify-center px-0"
             )}
           >
             <SignOut size={17} weight="bold" className="shrink-0" />
-            {!collapsed && <span>{t.disconnect}</span>}
+            {!collapsed && <span className="truncate">{t.disconnect}</span>}
           </button>
         </div>
-      </aside>
+      </motion.aside>
 
       {/* Main workspace column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">{children}</div>
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile iOS-style translucent bottom tab bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-surface/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 apple-glass-top pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-2 h-16">
+        <div className="grid grid-cols-2 h-16 px-4">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -221,16 +236,20 @@ export function AppShell({ children, onDisconnect }: AppShellProps) {
                 href={item.href}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
-                  item.active ? "text-ink" : "text-ink-muted"
+                  "relative isolate flex flex-col items-center justify-center gap-1 text-[11px] font-medium apple-press",
+                  item.active ? "text-accent" : "text-ink-muted"
                 )}
               >
-                <Icon
-                  size={20}
-                  weight={item.active ? "fill" : "bold"}
-                  className={item.active ? "text-accent" : "text-ink-muted"}
-                />
-                <span>{item.label}</span>
+                {item.active && (
+                  <motion.span
+                    layoutId="mobile-tab-indicator"
+                    transition={APPLE_SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute top-1.5 h-8 w-14 rounded-full bg-accent-soft z-0"
+                  />
+                )}
+                <Icon size={21} weight={item.active ? "fill" : "bold"} className="relative z-10" />
+                <span className="relative z-10">{item.label}</span>
               </Link>
             );
           })}

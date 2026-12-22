@@ -208,7 +208,7 @@ export function CommandBar({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle className="inline-flex items-center gap-2 font-serif text-xl font-medium">
+          <DialogTitle className="inline-flex items-center gap-2 text-xl font-semibold tracking-[-0.02em]">
             <TerminalWindow size={20} weight="bold" className="text-ink-muted" />
             {t.commandModalTitle}
           </DialogTitle>

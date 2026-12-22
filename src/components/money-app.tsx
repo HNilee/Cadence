@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "framer-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format, startOfMonth } from "date-fns";
 import {
@@ -35,6 +36,7 @@ import {
 import { useLocale } from "./providers";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { APPLE_SPRING_SNAPPY } from "@/lib/springs";
 import type {
   CreateMoneyTransactionInput,
   MoneyLedgerResponse,
@@ -326,11 +328,11 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
   }
 
   const isDark = mounted && resolvedTheme === "dark";
-  const incomeStroke = isDark ? "#7bc47f" : "#2f6b34";
-  const expenseStroke = isDark ? "#f08a87" : "#a6302d";
-  const netStroke = isDark ? "#a39f95" : "#43413c";
-  const gridStroke = isDark ? "#2e2d29" : "#e6e4de";
-  const tickColor = isDark ? "#a39f95" : "#5c5952";
+  const incomeStroke = isDark ? "#30d158" : "#248a3d";
+  const expenseStroke = isDark ? "#ff453a" : "#ff3b30";
+  const netStroke = isDark ? "#98989d" : "#48484a";
+  const gridStroke = isDark ? "rgba(84,84,88,0.38)" : "rgba(60,60,67,0.12)";
+  const tickColor = isDark ? "#98989d" : "#6e6e73";
 
   const isMissingScope = ledgerQuery.error instanceof MissingScopeError;
   const ranges: Array<{ key: RangeKey; label: string }> = [
@@ -343,11 +345,11 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
 
   return (
     <AppShell onDisconnect={handleDisconnect}>
-      <header className="sticky top-0 z-20 border-b border-border bg-canvas/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 apple-glass">
         <div className="mx-auto max-w-[1440px] px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="font-serif text-xl sm:text-2xl font-medium tracking-tight truncate">
+              <h1 className="text-xl sm:text-[26px] font-semibold tracking-[-0.028em] leading-tight truncate">
                 {t.moneyTitle}
               </h1>
               {ledgerQuery.isFetching && !ledgerQuery.isLoading && (
@@ -484,12 +486,12 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
           </div>
         )}
 
-        {/* Range selector */}
+        {/* Range selector (iOS segmented control) */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
             aria-label="Date range"
-            className="inline-flex flex-wrap items-center rounded-md border border-border bg-surface-subtle p-0.5 gap-0.5"
+            className="inline-flex flex-wrap items-center rounded-xl bg-surface-subtle/90 p-0.5 border border-border/60 gap-0.5"
           >
             {ranges.map((item) => {
               const active = rangeKey === item.key;
@@ -500,13 +502,19 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
                   aria-pressed={active}
                   onClick={() => setRangeKey(item.key)}
                   className={cn(
-                    "h-8 px-2.5 sm:px-3 rounded-[5px] text-xs font-medium transition-colors cursor-pointer",
-                    active
-                      ? "bg-surface text-ink border border-border"
-                      : "text-ink-muted hover:text-ink border border-transparent"
+                    "relative isolate h-8 px-2.5 sm:px-3.5 rounded-[9px] text-xs font-medium apple-press cursor-pointer",
+                    active ? "text-ink font-semibold" : "text-ink-muted hover:text-ink"
                   )}
                 >
-                  {item.label}
+                  {active && (
+                    <motion.span
+                      layoutId="money-range-thumb"
+                      transition={APPLE_SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-[9px] apple-thumb z-0"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
                 </button>
               );
             })}
@@ -517,9 +525,9 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
             onClick={() => setShowNet((v) => !v)}
             aria-pressed={showNet}
             className={cn(
-              "h-8 px-3 rounded-md border text-xs font-medium transition-colors cursor-pointer",
+              "h-8 px-3.5 rounded-full border text-xs font-medium apple-press cursor-pointer",
               showNet
-                ? "bg-surface text-ink border-border-strong"
+                ? "bg-surface text-ink border-border-strong shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                 : "bg-transparent text-ink-muted border-border hover:text-ink"
             )}
           >
@@ -528,8 +536,8 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
         </div>
 
         {/* Summary KPI row */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          <div className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-1">
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="apple-card p-5 flex flex-col gap-1">
             <span className="text-xs font-medium text-ink-muted flex items-center gap-1.5">
               <span
                 className="inline-block h-2 w-2 rounded-full"
@@ -538,12 +546,12 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
               />
               {t.moneyIncome}
             </span>
-            <p className="font-mono text-2xl font-medium tabular-nums text-ink mt-1">
+            <p className="text-[26px] font-semibold tracking-[-0.025em] tabular-nums text-ink mt-1">
               {ledgerQuery.isLoading ? "..." : formatIdr(totals.income)}
             </p>
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-1">
+          <div className="apple-card p-5 flex flex-col gap-1">
             <span className="text-xs font-medium text-ink-muted flex items-center gap-1.5">
               <span
                 className="inline-block h-2 w-2 rounded-full"
@@ -552,25 +560,25 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
               />
               {t.moneyExpense}
             </span>
-            <p className="font-mono text-2xl font-medium tabular-nums text-ink mt-1">
+            <p className="text-[26px] font-semibold tracking-[-0.025em] tabular-nums text-ink mt-1">
               {ledgerQuery.isLoading ? "..." : formatIdr(totals.expense)}
             </p>
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-1">
+          <div className="apple-card p-5 flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-ink-muted">{t.moneyNet}</span>
-              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+              <span className="text-[11px] font-medium text-ink-muted tabular-nums">
                 {totals.count} {t.moneyTransactions}
               </span>
             </div>
             <p
               className={cn(
-                "font-mono text-2xl font-medium tabular-nums mt-1",
+                "text-[26px] font-semibold tracking-[-0.025em] tabular-nums mt-1",
                 totals.net > 0
-                  ? "text-[#234d26] dark:text-[#b8deb9]"
+                  ? "text-system-green"
                   : totals.net < 0
-                    ? "text-[#852926] dark:text-[#f2bbb9]"
+                    ? "text-system-red"
                     : "text-ink"
               )}
             >
@@ -581,7 +589,7 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
 
         {/* Line chart + Category breakdown */}
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 rounded-lg border border-border bg-surface p-4 sm:p-5 flex flex-col">
+          <div className="lg:col-span-2 apple-card p-5 flex flex-col">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h2 className="text-sm font-semibold text-ink">{t.moneyChartTitle}</h2>
               <div className="flex items-center gap-4 text-xs text-ink-muted">
@@ -641,11 +649,15 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: isDark ? "#191917" : "#ffffff",
+                        backgroundColor: isDark ? "rgba(28,28,30,0.9)" : "rgba(255,255,255,0.92)",
+                        backdropFilter: "blur(16px)",
                         borderColor: gridStroke,
-                        borderRadius: "8px",
+                        borderRadius: "14px",
                         fontSize: "12px",
-                        color: isDark ? "#f2f1ec" : "#171614",
+                        color: isDark ? "#f5f5f7" : "#1d1d1f",
+                        boxShadow: isDark
+                          ? "0 12px 32px rgba(0,0,0,0.45)"
+                          : "0 10px 28px rgba(0,0,0,0.1)",
                       }}
                       formatter={(value, name) => {
                         const label =
@@ -691,7 +703,7 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
             )}
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-4 sm:p-5 flex flex-col">
+          <div className="apple-card p-5 flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-4">
               <h2 className="text-sm font-semibold text-ink">{t.moneyCategoryTitle}</h2>
               <span className="text-[11px] font-mono text-ink-muted">
@@ -731,7 +743,7 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
         </section>
 
         {/* Continuous transaction ledger */}
-        <section className="rounded-lg border border-border bg-surface overflow-hidden">
+        <section className="apple-card overflow-hidden">
           <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-ink">{t.moneyLedgerTitle}</h2>
 

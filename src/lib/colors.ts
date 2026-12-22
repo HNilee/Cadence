@@ -6,85 +6,85 @@ export interface EventTone {
 }
 
 /**
- * Muted editorial palette mapped to Google Calendar colorId values ("1"-"11").
- * Guarantees strong legibility in both light and dark modes.
+ * Apple Calendar semantic system palette mapped to Google Calendar colorId ("1"-"11").
+ * High contrast in both macOS/iOS Light and Dark modes.
  */
 export const EVENT_COLOR_OPTIONS: Array<{ id: string; labelId: string; labelEn: string; tone: EventTone }> = [
   {
     id: "",
-    labelId: "Netral",
-    labelEn: "Neutral",
+    labelId: "Biru Sistem",
+    labelEn: "System Blue",
     tone: {
-      bg: "bg-[#f0eee9] dark:bg-[#252420]",
-      text: "text-[#262420] dark:text-[#eceae3]",
-      border: "border-[#dcd8cf] dark:border-[#3c3a34]",
-      swatch: "#6b675f",
+      bg: "bg-[#007aff]/12 dark:bg-[#0a84ff]/22",
+      text: "text-[#004ea8] dark:text-[#7cc0ff]",
+      border: "border-[#007aff]/20 dark:border-[#0a84ff]/35",
+      swatch: "#007aff",
     },
   },
   {
     id: "9",
-    labelId: "Biru Batu",
-    labelEn: "Slate Blue",
+    labelId: "Indigo",
+    labelEn: "Indigo",
     tone: {
-      bg: "bg-[#e7f0f7] dark:bg-[#182633]",
-      text: "text-[#164166] dark:text-[#b7d6f0]",
-      border: "border-[#c3d9ea] dark:border-[#284259]",
-      swatch: "#2c6496",
+      bg: "bg-[#5856d6]/12 dark:bg-[#5e5ce6]/24",
+      text: "text-[#3634a3] dark:text-[#b2b0ff]",
+      border: "border-[#5856d6]/20 dark:border-[#5e5ce6]/35",
+      swatch: "#5856d6",
     },
   },
   {
     id: "10",
-    labelId: "Sage",
-    labelEn: "Sage",
+    labelId: "Hijau",
+    labelEn: "Green",
     tone: {
-      bg: "bg-[#e8f2e7] dark:bg-[#1a291b]",
-      text: "text-[#234d26] dark:text-[#b8deb9]",
-      border: "border-[#c6dfc4] dark:border-[#2c472e]",
-      swatch: "#3b7540",
+      bg: "bg-[#34c759]/14 dark:bg-[#30d158]/20",
+      text: "text-[#176b2c] dark:text-[#7ee89a]",
+      border: "border-[#34c759]/24 dark:border-[#30d158]/32",
+      swatch: "#34c759",
     },
   },
   {
     id: "5",
-    labelId: "Pasir",
-    labelEn: "Sand",
+    labelId: "Kuning",
+    labelEn: "Amber",
     tone: {
-      bg: "bg-[#faf0d7] dark:bg-[#2d2514]",
-      text: "text-[#6b4800] dark:text-[#f0d28c]",
-      border: "border-[#e8d29c] dark:border-[#4d3e1e]",
-      swatch: "#a87616",
+      bg: "bg-[#ff9500]/15 dark:bg-[#ff9f0a]/22",
+      text: "text-[#8a4d00] dark:text-[#ffd07a]",
+      border: "border-[#ff9500]/26 dark:border-[#ff9f0a]/35",
+      swatch: "#ff9500",
     },
   },
   {
     id: "11",
-    labelId: "Mawar",
-    labelEn: "Rose",
+    labelId: "Merah",
+    labelEn: "Red",
     tone: {
-      bg: "bg-[#fbe9e8] dark:bg-[#311a1a]",
-      text: "text-[#7e2220] dark:text-[#f2bbb9]",
-      border: "border-[#ecc7c5] dark:border-[#542c2b]",
-      swatch: "#a83835",
+      bg: "bg-[#ff3b30]/12 dark:bg-[#ff453a]/22",
+      text: "text-[#a6140c] dark:text-[#ff9c96]",
+      border: "border-[#ff3b30]/22 dark:border-[#ff453a]/34",
+      swatch: "#ff3b30",
     },
   },
   {
     id: "3",
-    labelId: "Lavender",
-    labelEn: "Lavender",
+    labelId: "Ungu",
+    labelEn: "Purple",
     tone: {
-      bg: "bg-[#efebf8] dark:bg-[#241d33]",
-      text: "text-[#463175] dark:text-[#d1c1f0]",
-      border: "border-[#d4c8eb] dark:border-[#3e3159]",
-      swatch: "#674ca3",
+      bg: "bg-[#af52de]/13 dark:bg-[#bf5af2]/22",
+      text: "text-[#6e2294] dark:text-[#e3a8ff]",
+      border: "border-[#af52de]/22 dark:border-[#bf5af2]/34",
+      swatch: "#af52de",
     },
   },
   {
     id: "6",
-    labelId: "Terakota",
-    labelEn: "Terracotta",
+    labelId: "Grafit",
+    labelEn: "Graphite",
     tone: {
-      bg: "bg-[#fdefe6] dark:bg-[#311e14]",
-      text: "text-[#8a3208] dark:text-[#f5c4a9]",
-      border: "border-[#f0cbb4] dark:border-[#543421]",
-      swatch: "#c2410c",
+      bg: "bg-[#8e8e93]/15 dark:bg-[#8e8e93]/24",
+      text: "text-[#3a3a3c] dark:text-[#e5e5ea]",
+      border: "border-[#8e8e93]/24 dark:border-[#8e8e93]/35",
+      swatch: "#8e8e93",
     },
   },
 ];
@@ -96,13 +96,12 @@ export function getEventTone(colorId?: string): EventTone {
   const exact = EVENT_COLOR_OPTIONS.find((opt) => opt.id === colorId);
   if (exact) return exact.tone;
 
-  // Map extra Google Calendar colorIds deterministically into our cohesive editorial palette.
   const fallbackMap: Record<string, string> = {
     "1": "3",
     "2": "10",
     "4": "11",
     "7": "9",
-    "8": "",
+    "8": "6",
   };
   const mappedId = fallbackMap[colorId];
   return EVENT_COLOR_OPTIONS.find((opt) => opt.id === mappedId)?.tone || FALLBACK_TONE;

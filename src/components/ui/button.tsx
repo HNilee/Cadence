@@ -3,21 +3,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:scale-[0.98] cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium apple-press disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas cursor-pointer select-none",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-ink hover:opacity-90",
-        secondary: "bg-surface-subtle text-ink border border-border hover:bg-surface-hover",
-        outline: "bg-surface text-ink border border-border hover:bg-surface-subtle",
-        ghost: "text-ink-secondary hover:bg-surface-subtle hover:text-ink",
-        destructive: "bg-danger text-white hover:opacity-90",
+        default: "bg-primary text-primary-ink hover:opacity-92 shadow-[0_1px_2px_rgba(0,122,255,0.22)]",
+        secondary:
+          "bg-surface-subtle text-ink border border-border hover:bg-surface-hover",
+        outline:
+          "bg-surface/90 text-ink border border-border hover:bg-surface-subtle shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
+        ghost: "text-ink-secondary hover:bg-surface-subtle/80 hover:text-ink",
+        destructive: "bg-system-red text-white hover:opacity-92",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-9 px-3 text-xs",
+        sm: "h-9 px-3.5 text-xs",
         icon: "h-10 w-10",
-        "icon-sm": "h-8 w-8",
+        "icon-sm": "h-8 w-8 rounded-lg",
       },
     },
     defaultVariants: {
