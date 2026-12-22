@@ -39,6 +39,7 @@ import { MoneyCommandBar } from "./money-command-bar";
 import { useLocale } from "./providers";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { APPLE_SPRING_SNAPPY } from "@/lib/springs";
 import type {
   CreateMoneyTransactionInput,
@@ -936,17 +937,20 @@ export function MoneyApp({ initialSession, authError }: MoneyAppProps) {
                 })}
               </div>
 
-              <select
-                aria-label="Filter source"
+              <Select
                 value={sourceFilter}
-                onChange={(e) => setSourceFilter(e.target.value as "all" | MoneyTransactionSource)}
-                className="h-9 rounded-xl border border-border bg-surface/90 px-2.5 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                onValueChange={(v) => setSourceFilter(v as "all" | MoneyTransactionSource)}
               >
-                <option value="all">{t.historySourceAll}</option>
-                <option value="gmail">{t.historySourceGmail}</option>
-                <option value="manual">{t.historySourceManual}</option>
-                <option value="ai">{t.historySourceAi}</option>
-              </select>
+                <SelectTrigger aria-label="Filter source" className="min-w-[125px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t.historySourceAll}</SelectItem>
+                  <SelectItem value="gmail">{t.historySourceGmail}</SelectItem>
+                  <SelectItem value="manual">{t.historySourceManual}</SelectItem>
+                  <SelectItem value="ai">{t.historySourceAi}</SelectItem>
+                </SelectContent>
+              </Select>
 
               <div className="relative flex-1 sm:w-56">
                 <MagnifyingGlass

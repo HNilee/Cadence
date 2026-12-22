@@ -25,7 +25,7 @@ import { ConnectScreen } from "./connect-screen";
 import { formatIdr } from "./money-transaction-modal";
 import { useLocale } from "./providers";
 import { Button } from "./ui/button";
-import { Input, Textarea } from "./ui/input";
+import { Input } from "./ui/input";
 import { APPLE_SPRING_SNAPPY } from "@/lib/springs";
 import type {
   AgentProposedAction,
@@ -88,6 +88,18 @@ export function ConversationsApp({
   const [selectedActionIds, setSelectedActionIds] = React.useState<Record<string, Set<string>>>({});
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
   const messagesScrollRef = React.useRef<HTMLDivElement>(null);
+  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+
+  const autoResizeComposer = React.useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+
+  React.useEffect(() => {
+    autoResizeComposer();
+  }, [draft, autoResizeComposer]);
 
   React.useEffect(() => {
     setMounted(true);
@@ -616,13 +628,13 @@ export function ConversationsApp({
           {/* Active chat thread pane */}
           <section
             className={cn(
-              "flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden bg-canvas",
+              "relative flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden bg-canvas",
               mobileShowThread ? "flex" : "hidden lg:flex"
             )}
           >
             <div
               ref={messagesScrollRef}
-              className="flex-1 min-h-0 overflow-y-auto overscroll-contain cadence-scroll px-3 sm:px-6 py-5"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain cadence-scroll px-3 sm:px-6 pt-5 pb-28"
             >
               <div className="mx-auto max-w-3xl flex flex-col gap-4">
                 {!activeId ? (
@@ -801,13 +813,15 @@ export function ConversationsApp({
               </div>
             </div>
 
-            {/* Sticky translucent composer */}
+            {/* Floating Gemini-style pill composer (no bar background) */}
             <form
               onSubmit={handleSend}
-              className="shrink-0 apple-glass-top px-3 sm:px-6 py-3"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-3 sm:px-6 pb-4 pt-6"
             >
-              <div className="mx-auto max-w-3xl flex items-end gap-2">
-                <Textarea
+              <div className="pointer-events-auto mx-auto max-w-3xl apple-sheet !rounded-[26px] flex items-end gap-2 pl-4 pr-2 py-2 shadow-[0_10px_36px_rgba(0,0,0,0.14)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={t.aiComposerPlaceholder}
@@ -818,18 +832,18 @@ export function ConversationsApp({
                       void handleSend();
                     }
                   }}
-                  className="min-h-[44px] max-h-32 py-2.5 resize-none"
+                  className="flex-1 bg-transparent text-sm text-ink placeholder:text-ink-muted leading-6 py-1.5 max-h-[45vh] overflow-y-auto resize-none focus:outline-none disabled:opacity-50 cadence-scroll"
                 />
                 <Button
                   type="submit"
                   disabled={sending || isMissingScope || !draft.trim()}
-                  className="h-11 w-11 rounded-full shrink-0 p-0"
+                  className="h-9 w-9 rounded-full shrink-0 p-0"
                   aria-label={t.commandSend}
                 >
                   {sending ? (
-                    <CircleNotch size={17} weight="bold" className="animate-spin" />
+                    <CircleNotch size={16} weight="bold" className="animate-spin" />
                   ) : (
-                    <PaperPlaneRight size={17} weight="bold" />
+                    <PaperPlaneRight size={16} weight="bold" />
                   )}
                 </Button>
               </div>

@@ -25,6 +25,7 @@ import { ConnectScreen } from "./connect-screen";
 import { useLocale } from "./providers";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { APPLE_SPRING_SNAPPY } from "@/lib/springs";
 import type {
   HistoryAction,
@@ -468,41 +469,41 @@ export function HistoryApp({ initialSession, authError }: HistoryAppProps) {
             />
           </div>
 
-          <select
-            aria-label="Filter action"
-            value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value as ActionFilter)}
-            className="h-9 rounded-xl border border-border bg-surface/90 px-3 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <option value="all">{t.historyActionAll}</option>
-            <option value="ADD">{t.historyActionAdd}</option>
-            <option value="UPDATE">{t.historyActionUpdate}</option>
-            <option value="DELETE">{t.historyActionDelete}</option>
-          </select>
+          <Select value={actionFilter} onValueChange={(v) => setActionFilter(v as ActionFilter)}>
+            <SelectTrigger aria-label="Filter action" className="min-w-[120px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t.historyActionAll}</SelectItem>
+              <SelectItem value="ADD">{t.historyActionAdd}</SelectItem>
+              <SelectItem value="UPDATE">{t.historyActionUpdate}</SelectItem>
+              <SelectItem value="DELETE">{t.historyActionDelete}</SelectItem>
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="Filter source"
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value as SourceFilter)}
-            className="h-9 rounded-xl border border-border bg-surface/90 px-3 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <option value="all">{t.historySourceAll}</option>
-            <option value="manual">{t.historySourceManual}</option>
-            <option value="ai">{t.historySourceAi}</option>
-            <option value="gmail">{t.historySourceGmail}</option>
-          </select>
+          <Select value={sourceFilter} onValueChange={(v) => setSourceFilter(v as SourceFilter)}>
+            <SelectTrigger aria-label="Filter source" className="min-w-[125px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t.historySourceAll}</SelectItem>
+              <SelectItem value="manual">{t.historySourceManual}</SelectItem>
+              <SelectItem value="ai">{t.historySourceAi}</SelectItem>
+              <SelectItem value="gmail">{t.historySourceGmail}</SelectItem>
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="Filter range"
-            value={rangeFilter}
-            onChange={(e) => setRangeFilter(e.target.value as RangeFilter)}
-            className="h-9 rounded-xl border border-border bg-surface/90 px-3 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <option value="all">{t.historyRangeAll}</option>
-            <option value="today">{t.historyRangeToday}</option>
-            <option value="7d">{t.historyRange7d}</option>
-            <option value="30d">{t.historyRange30d}</option>
-          </select>
+          <Select value={rangeFilter} onValueChange={(v) => setRangeFilter(v as RangeFilter)}>
+            <SelectTrigger aria-label="Filter range" className="min-w-[110px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t.historyRangeAll}</SelectItem>
+              <SelectItem value="today">{t.historyRangeToday}</SelectItem>
+              <SelectItem value="7d">{t.historyRange7d}</SelectItem>
+              <SelectItem value="30d">{t.historyRange30d}</SelectItem>
+            </SelectContent>
+          </Select>
 
           <span className="font-mono text-[11px] text-ink-muted tabular-nums px-2 ml-auto">
             {filteredEntries.length} {t.historyItemsCount}

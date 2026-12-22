@@ -14,6 +14,7 @@ import {
 import { Button } from "./ui/button";
 import { Input, Textarea } from "./ui/input";
 import { Label, Switch } from "./ui/form-controls";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { EVENT_COLOR_OPTIONS } from "@/lib/colors";
 import { getEventDates, getPrimaryReminderMinutes } from "@/lib/calendar-dates";
 import type { CalendarEvent, CreateEventInput, UpdateEventInput } from "@/lib/types";
@@ -306,18 +307,18 @@ export function EventModal({
                 <Bell size={13} weight="bold" />
                 {t.fieldReminder}
               </Label>
-              <select
-                id="event-reminder"
-                value={reminderValue}
-                onChange={(e) => setReminderValue(e.target.value)}
-                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {REMINDER_PRESETS.map((preset) => (
-                  <option key={preset.value} value={preset.value}>
-                    {getReminderOptionLabel(preset.minutes)}
-                  </option>
-                ))}
-              </select>
+              <Select value={reminderValue} onValueChange={setReminderValue}>
+                <SelectTrigger id="event-reminder" className="h-10 w-full text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REMINDER_PRESETS.map((preset) => (
+                    <SelectItem key={preset.value} value={preset.value}>
+                      {getReminderOptionLabel(preset.minutes)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
